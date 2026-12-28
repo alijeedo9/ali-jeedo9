@@ -1,0 +1,46 @@
+name: Update news and deploy Ali Jeedo website
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch latest Mali news (RSS)
+        run: python3 scripts/fetch_news.py || echo "Fetch failed; keeping previous news.json"
+
+      - name: Commit updated news.json
+        run: |
+          git config user.name "ali-jeedo-bot"
+          git config user.email "actions@github.com"
+          git add site/news.json
+          git diff --cached --quiet || git commit -m "Update news $(date -u +%F' '%H:%M) UTC"
+          git push || true
+
+      - name: Upload site to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
