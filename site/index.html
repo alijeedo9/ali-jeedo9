@@ -39,7 +39,15 @@
   <!-- HOME / NEWS -->
   <section id="view-home" class="view active">
     <div class="toolbar">
-      <input id="search" type="search" placeholder="🔎 ابحث في الأخبار…" aria-label="بحث">
+      <div class="lang-bar">
+        <span class="lang-label">🌐 خانة الترجمة العربية<br>
+          <small>الأخبار الفرنسية تظهر مترجمة إلى العربية تلقائياً، وبضغطة ترى الأصل</small></span>
+        <div class="lang-toggle" role="group" aria-label="لغة عرض الأخبار">
+          <button type="button" data-lang="ar" class="active">🇸🇦 الترجمة العربية</button>
+          <button type="button" data-lang="fr">🇫🇷 الأصل</button>
+        </div>
+      </div>
+      <input id="search" type="search" placeholder="🔎 ابحث في الأخبار بالعربية أو الفرنسية…" aria-label="بحث">
       <div class="cats" role="tablist" aria-label="تصنيفات الأخبار">
         <button data-cat="all" class="active">الكل</button>
         <button data-cat="politics">سياسة وأمن</button>
@@ -135,6 +143,8 @@
     <label class="setting"><span>🌙 المظهر الليلي</span><input type="checkbox" id="set-dark"></label>
     <label class="setting"><span>🔠 حجم الخط</span>
       <select id="set-font"><option value="16">عادي</option><option value="18">كبير</option><option value="20">أكبر</option></select></label>
+    <label class="setting"><span>🌐 الترجمة العربية للأخبار<br><small class="muted">عرض الأخبار الفرنسية مترجمة إلى العربية افتراضياً، مع زر «الأصل» في كل خبر</small></span>
+      <input type="checkbox" id="set-arabic" checked></label>
     <label class="setting"><span>🌍 إظهار المصادر الخارجية<br><small class="muted">غير المعتمدة رسمياً من مالي — مخفية افتراضياً</small></span>
       <input type="checkbox" id="set-external"></label>
     <button class="install" id="install-btn" hidden>📲 تثبيت التطبيق على الجهاز</button>

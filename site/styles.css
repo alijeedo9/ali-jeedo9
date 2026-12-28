@@ -80,3 +80,17 @@ body.dark .contact{color:#111}
 .muted{color:var(--muted)} .small{font-size:.88rem}
 footer{background:var(--dark);color:#fff;text-align:center;padding-bottom:22px}
 footer p{margin:8px 0 0}
+
+/* Arabic translation */
+.lang-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:12px 14px}
+.lang-label{font-weight:800}
+.lang-label small{color:var(--muted);font-weight:400}
+.lang-toggle,.reader-toggle{display:flex;gap:6px;flex-wrap:wrap}
+.lang-toggle button,.reader-toggle button{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer}
+.lang-toggle button.active,.reader-toggle button.active{background:var(--green);color:#fff;border-color:var(--green)}
+.reader-toggle{margin:12px 0}
+#reader-translate{background:var(--yellow);color:#111;border-color:var(--gold)}
+.tr-badge{background:var(--yellow);color:#111;border-radius:999px;padding:1px 9px;font-weight:800}
+.card-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.card-toggle{border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:4px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.fr-text{direction:ltr;text-align:left}
