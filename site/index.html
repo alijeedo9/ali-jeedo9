@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ali Jeedo – أخبار مالي | Infos du Mali</title>
+<meta name="description" content="كل أخبار مالي في مكان واحد — آخر أخبار مالي من المصادر الرسمية والمالية المعتمدة، بهوية علي_جدو | Ali_jeedo.">
+<meta name="theme-color" content="#042f1a">
+<link rel="icon" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="hero-inner">
+    <img class="hero-icon" src="assets/icon-192.png" alt="Ali Jeedo">
+    <div>
+      <div class="brand-badge">علي_جدو <span>— Ali_jeedo —</span></div>
+      <h1>أخبار مالي</h1>
+      <p class="fr" dir="ltr">Ali Jeedo – Infos du Mali</p>
+      <p class="slogan">«كل أخبار مالي في مكان واحد»</p>
+    </div>
+    <a class="snap-btn" href="https://snapchat.com/t/rTGkRoa3" target="_blank" rel="noopener">👻 سناب شات</a>
+  </div>
+  <div class="ticker" id="ticker" aria-label="آخر العناوين"></div>
+</header>
+
+<nav class="tabs" aria-label="أقسام الموقع">
+  <button data-view="home" class="active">🏠 الرئيسية</button>
+  <button data-view="mali">🇲🇱 اعرف مالي</button>
+  <button data-view="official">🏛️ الصفحات الرسمية</button>
+  <button data-view="support">💬 الدعم والتواصل</button>
+  <button data-view="settings">⚙️ الإعدادات</button>
+</nav>
+
+<main>
+  <!-- HOME / NEWS -->
+  <section id="view-home" class="view active">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="🔎 ابحث في الأخبار…" aria-label="بحث">
+      <div class="cats" role="tablist" aria-label="تصنيفات الأخبار">
+        <button data-cat="all" class="active">الكل</button>
+        <button data-cat="politics">سياسة وأمن</button>
+        <button data-cat="economy">اقتصاد</button>
+        <button data-cat="sport">رياضة</button>
+        <button data-cat="society">مجتمع وثقافة</button>
+      </div>
+    </div>
+    <p class="updated" id="updated"></p>
+    <div id="news-list" class="news-list"><p class="muted">جارٍ تحميل الأخبار…</p></div>
+    <p class="muted small">المصادر الرسمية والمالية المعتمدة أولاً. الأخبار منسوبة لمصادرها مع رابط الأصل.</p>
+  </section>
+
+  <!-- READER -->
+  <section id="view-reader" class="view">
+    <button class="back" id="reader-back">← عودة إلى الأخبار</button>
+    <article id="reader-body"></article>
+  </section>
+
+  <!-- KNOW MALI -->
+  <section id="view-mali" class="view">
+    <h2>🇲🇱 اعرف مالي <span class="fr" dir="ltr">Découvrir le Mali</span></h2>
+    <div class="facts">
+      <div><b>العاصمة</b><span>باماكو Bamako</span></div>
+      <div><b>المساحة</b><span>1,241,238 كم²</span></div>
+      <div><b>السكان</b><span>نحو 22.4 مليون (تعداد 2022)، وتقديرات 2025 تتجاوز 24 مليوناً</span></div>
+      <div><b>اللغات</b><span>13 لغة وطنية، أبرزها البامبارا؛ والفرنسية لغة عمل</span></div>
+      <div><b>العملة</b><span>فرنك CFA (XOF)</span></div>
+      <div><b>الاستقلال</b><span>22 سبتمبر 1960</span></div>
+      <div><b>الشعار الوطني</b><span dir="ltr">Un peuple, un but, une foi</span></div>
+      <div><b>أهم الثروات</b><span>الذهب، القطن، الثروة الحيوانية، الزراعة على ضفاف النيجر</span></div>
+    </div>
+
+    <h3>📜 تاريخ مالي باختصار</h3>
+    <ol class="timeline">
+      <li><b>إمبراطورية غانا (واغادو)</b> — قوة تجارية كبرى في غرب إفريقيا عبر تجارة الذهب والملح.</li>
+      <li><b>إمبراطورية مالي (القرن 13)</b> — أسسها سوندياتا كيتا، وبلغت ذروتها مع مانسا موسى وحجته الشهيرة عام 1324، وازدهرت تمبكتو علماً وتجارة.</li>
+      <li><b>إمبراطورية سونغاي (القرن 15–16)</b> — من أكبر إمبراطوريات إفريقيا، وعاصمتها غاو، وجامعات تمبكتو ومخطوطاتها شاهدة.</li>
+      <li><b>جامع جينيه الطيني</b> — أكبر بناء طيني في العالم، رمز العمارة المالية الأصيلة.</li>
+      <li><b>الحقبة الاستعمارية</b> — خضعت مالي للاستعمار الفرنسي باسم السودان الفرنسي.</li>
+      <li><b>22 سبتمبر 1960</b> — الاستقلال وقيام جمهورية مالي بقيادة موديبو كيتا.</li>
+      <li><b>اليوم</b> — مالي تستعيد سيادتها وقرارها الوطني في عهد الرئيس أسيمي غويتا، وعضو مؤسس في تحالف دول الساحل AES.</li>
+    </ol>
+
+    <h3>🏆 أبرز إنجازات حكومة الرئيس أسيمي غويتا</h3>
+    <p class="muted small">منسوبة إلى بيانات الحكومة المالية ومصادرها الرسمية (حكومة مالي، L'Essor، AMAP).</p>
+    <ul class="achievements">
+      <li><b>السيادة الوطنية:</b> إنهاء الوجود العسكري الفرنسي (2022) وانسحاب بعثة مينوسما (2023)، وقرار مالي بيد أبنائها.</li>
+      <li><b>استعادة كيدال:</b> دخول الجيش المالي مدينة كيدال في نوفمبر 2023 ورفع علم الجمهورية عليها بعد غياب دام سنوات.</li>
+      <li><b>تحالف دول الساحل AES:</b> تأسيس التحالف مع بوركينا فاسو والنيجر (2023) ثم كونفدرالية دول الساحل (2024) دفاعاً واقتصاداً وسياسة.</li>
+      <li><b>دستور جديد:</b> اعتماد دستور 2023 باستفتاء شعبي، جعل اللغات الوطنية لغات رسمية وعزز السيادة.</li>
+      <li><b>الذهب والمناجم:</b> قانون مناجم جديد (2023) يرفع حصة الدولة ويعيد لمالي حقها في ثرواتها، ومشاريع مصفاة ذهب وطنية.</li>
+      <li><b>تقوية الجيش:</b> تجهيز القوات المسلحة FAMa بمعدات حديثة وتوسيع التجنيد والعمليات في كل التراب الوطني.</li>
+      <li><b>المشاريع والخدمات:</b> طرق ومستشفيات ومدارس ومشاريع طاقة ومياه تعلنها الحكومة تباعاً في العاصمة والمناطق.</li>
+    </ul>
+
+    <h3>⚖️ قبل / اليوم</h3>
+    <div class="compare">
+      <div class="col before"><h4>الحكومات السابقة</h4><ul>
+        <li>قوات أجنبية تقرر في الأمن</li><li>شمال خارج سيطرة الدولة</li>
+        <li>ثروات تخرج دون عائد عادل</li><li>تبعية سياسية واقتصادية</li></ul></div>
+      <div class="col today"><h4>حكومة غويتا اليوم</h4><ul>
+        <li>قرار وطني مستقل وجيش قوي</li><li>كيدال عادت والعلم يرفرف</li>
+        <li>قانون مناجم ينصف الدولة</li><li>تحالف ساحلي بقيادة إفريقية</li></ul></div>
+    </div>
+    <p class="muted small">هذا القسم يعبر عن الخط التحريري لمنصة Ali Jeedo المؤيد لحكومة الرئيس أسيمي غويتا.</p>
+  </section>
+
+  <!-- OFFICIAL PAGES -->
+  <section id="view-official" class="view">
+    <h2>🏛️ الصفحات الرسمية المعتمدة</h2>
+    <p class="muted">صفحات الجهات الرسمية المالية على فيسبوك — مصدرنا الأول للأخبار. اضغط للانتقال إلى الصفحة الرسمية.</p>
+    <div id="official-list" class="official-list"></div>
+  </section>
+
+  <!-- SUPPORT -->
+  <section id="view-support" class="view">
+    <h2>💬 الدعم الفني وتواصل معنا</h2>
+    <p>لاستقبال آرائكم ونقدكم ودعمكم الفني، تواصلوا مع صاحب المنصة <b>علي_جدو | Ali_jeedo</b>:</p>
+    <div class="contact-grid">
+      <a class="contact call" href="tel:+22399679541">📞 اتصال<br><b dir="ltr">+223 99 67 95 41</b></a>
+      <a class="contact wa" href="https://wa.me/22399679541" target="_blank" rel="noopener">💬 واتساب<br><b>أرسل رأيك أو نقدك</b></a>
+      <a class="contact snap" href="https://snapchat.com/t/rTGkRoa3" target="_blank" rel="noopener">👻 سناب شات<br><b>أضفني لمعرفة المزيد · Ali_jeedo</b></a>
+    </div>
+    <h3>للإعلان والشراكات</h3>
+    <p class="muted">إعلان داخل المنصة، منشور ممول موسوم بوضوح، ترويج على سناب شات، ورعاية وشراكات — التواصل على الرقم نفسه.</p>
+    <img class="frame-img" src="assets/frame.jpg" alt="إطار علي_جدو – أخبار مالي" loading="lazy">
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="view-settings" class="view">
+    <h2>⚙️ الإعدادات</h2>
+    <label class="setting"><span>🌙 المظهر الليلي</span><input type="checkbox" id="set-dark"></label>
+    <label class="setting"><span>🔠 حجم الخط</span>
+      <select id="set-font"><option value="16">عادي</option><option value="18">كبير</option><option value="20">أكبر</option></select></label>
+    <label class="setting"><span>🌍 إظهار المصادر الخارجية<br><small class="muted">غير المعتمدة رسمياً من مالي — مخفية افتراضياً</small></span>
+      <input type="checkbox" id="set-external"></label>
+    <button class="install" id="install-btn" hidden>📲 تثبيت التطبيق على الجهاز</button>
+    <p class="muted small">تُحفظ إعداداتك على جهازك فقط.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
+  <p>📍 Mali | <span dir="ltr">Un peuple, un but, une foi</span></p>
+  <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
