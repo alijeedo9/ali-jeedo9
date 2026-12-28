@@ -8,8 +8,11 @@ are NOT scraped here; see README.
 """
 import html
 import json
+import os
 import re
 import sys
+import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
@@ -41,6 +44,143 @@ CATEGORY_KEYWORDS = {
 NS = {"content": "http://purl.org/rss/1.0/modules/content/",
       "dc": "http://purl.org/dc/elements/1.1/",
       "media": "http://search.yahoo.com/mrss/"}
+
+# Free translation endpoint (no key). News is mostly French; the site's
+# audience reads Arabic, so title+body are translated at fetch time and
+# stored in news.json as titleAr/bodyAr. Failures never break the fetch:
+# the item simply keeps empty Arabic fields and the site offers a
+# client-side «ترجم إلى العربية» button for it.
+TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
+TRANSLATE_CHUNK = 1200       # chars per request, split on sentence bounds
+TRANSLATE_PAUSE = 0.35       # seconds between requests (be polite)
+TRANSLATE_MAX_FAILURES = 3   # consecutive failures -> stop for this run
+
+
+def _is_mostly_arabic(text):
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return True
+    arabic = sum(1 for c in letters if "\u0600" <= c <= "\u06ff")
+    return arabic / len(letters) > 0.4
+
+
+def _chunk_text(text, limit=TRANSLATE_CHUNK):
+    sentences = re.split(r"(?<=[.!?…])\s+", text.strip())
+    chunks, current = [], ""
+    for sentence in sentences:
+        while len(sentence) > limit:  # very long sentence: split on spaces
+            cut = sentence.rfind(" ", 0, limit)
+            if cut <= 0:
+                cut = limit
+            head, sentence = sentence[:cut].strip(), sentence[cut:].strip()
+            if current:
+                chunks.append(current)
+                current = ""
+            if head:
+                chunks.append(head)
+        if not sentence:
+            continue
+        if current and len(current) + 1 + len(sentence) > limit:
+            chunks.append(current)
+            current = sentence
+        else:
+            current = f"{current} {sentence}".strip()
+    if current:
+        chunks.append(current)
+    return chunks
+
+
+class Translator:
+    """French -> Arabic with pacing, one retry, and a circuit breaker."""
+
+    def __init__(self):
+        self.enabled = os.environ.get("ALIJEEDO_NO_TRANSLATE") != "1"
+        self.consecutive_failures = 0
+        self.requests = 0
+
+    def _translate_chunk(self, chunk):
+        query = urllib.parse.urlencode(
+            {"client": "gtx", "sl": "fr", "tl": "ar", "dt": "t", "q": chunk})
+        req = urllib.request.Request(
+            f"{TRANSLATE_URL}?{query}",
+            headers={"User-Agent": "Mozilla/5.0 (compatible; AliJeedo-NewsFetcher/1.0)"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        # [[["translated","original",...], ...], ...]
+        return "".join(seg[0] for seg in data[0] if seg and seg[0])
+
+    def translate(self, text):
+        """Return Arabic text, the original if already Arabic, or '' on failure."""
+        text = (text or "").strip()
+        if not text:
+            return ""
+        if _is_mostly_arabic(text):
+            return text
+        if not self.enabled:
+            return ""
+        parts = []
+        for chunk in _chunk_text(text):
+            translated = None
+            for attempt in range(2):
+                try:
+                    translated = self._translate_chunk(chunk)
+                    self.requests += 1
+                    self.consecutive_failures = 0
+                    break
+                except Exception:
+                    self.requests += 1
+                    self.consecutive_failures += 1
+                    if self.consecutive_failures >= TRANSLATE_MAX_FAILURES:
+                        self.enabled = False
+                        return ""
+                    time.sleep(5 * (attempt + 1))  # back off, then one retry
+            if not translated:
+                return ""
+            parts.append(translated.strip())
+            time.sleep(TRANSLATE_PAUSE)
+        return " ".join(parts).strip()
+
+
+def _url_key(url):
+    return (url or "").split("?")[0].rstrip("/").lower()
+
+
+def load_previous_translations(out_path):
+    """Reuse titleAr/bodyAr from the previous news.json, keyed by URL.
+
+    Only reused when the French title/body is unchanged, so the hourly
+    run translates just the new items instead of everything again.
+    """
+    try:
+        previous = json.loads(out_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    reuse = {}
+    for it in previous.get("items", []):
+        if it.get("titleAr") or it.get("bodyAr"):
+            reuse[_url_key(it.get("url"))] = it
+    return reuse
+
+
+def add_translations(items, reuse, translator):
+    translated = reused = missing = 0
+    for it in items:
+        old = reuse.get(_url_key(it["url"]), {})
+        if old.get("titleAr") and old.get("title") == it["title"]:
+            it["titleAr"] = old["titleAr"]
+            reused += 1
+        else:
+            it["titleAr"] = translator.translate(it["title"])
+            translated += bool(it["titleAr"])
+        if old.get("bodyAr") and old.get("body") == it["body"]:
+            it["bodyAr"] = old["bodyAr"]
+        elif it["body"]:
+            it["bodyAr"] = translator.translate(it["body"])
+        else:
+            it["bodyAr"] = ""
+        if not it["titleAr"]:
+            missing += 1
+    return translated, reused, missing
 
 
 def strip_html(text):
@@ -150,6 +290,13 @@ def main():
         print("\n".join(report))
         print("No items fetched — keeping existing news.json untouched.", file=sys.stderr)
         return 1
+
+    reuse = load_previous_translations(out_path)
+    translator = Translator()
+    translated, reused, missing = add_translations(all_items, reuse, translator)
+    report.append(
+        f"AR   titles translated now: {translated}, reused: {reused}, "
+        f"without Arabic title: {missing} (requests: {translator.requests})")
 
     payload = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
