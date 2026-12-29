@@ -6,15 +6,29 @@
 <title>Ali Jeedo – أخبار مالي | Infos du Mali</title>
 <meta name="description" content="كل أخبار مالي في مكان واحد — آخر أخبار مالي من المصادر الرسمية والمالية المعتمدة، بهوية علي_جدو | Ali_jeedo.">
 <meta name="theme-color" content="#042f1a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ali Jeedo – أخبار مالي">
+<meta property="og:title" content="علي_جدو | Ali_jeedo – أخبار مالي">
+<meta property="og:description" content="كل أخبار مالي في مكان واحد — أخبار رسمية ومالية موثوقة، ترجمة عربية، تحديث كل ساعة.">
+<meta property="og:url" content="https://alijeedo9.github.io/ali-jeedo9/">
+<meta property="og:image" content="https://alijeedo9.github.io/ali-jeedo9/assets/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="علي_جدو | Ali_jeedo – أخبار مالي">
+<meta name="twitter:description" content="كل أخبار مالي في مكان واحد — أخبار رسمية ومالية موثوقة، ترجمة عربية، تحديث كل ساعة.">
+<meta name="twitter:image" content="https://alijeedo9.github.io/ali-jeedo9/assets/share.png">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
 <header class="hero">
   <div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
   <div class="hero-inner">
+    <img class="owner-avatar" src="assets/owner.jpg" alt="علي_جدو | Ali_jeedo">
     <img class="hero-icon" src="assets/icon-192.png" alt="Ali Jeedo">
     <div>
       <div class="brand-badge">علي_جدو <span>— Ali_jeedo —</span></div>
@@ -22,6 +36,7 @@
       <p class="fr" dir="ltr">Ali Jeedo – Infos du Mali</p>
       <p class="slogan">«كل أخبار مالي في مكان واحد»</p>
     </div>
+    <button type="button" class="owner-add-btn" id="owner-add-btn">✍️ أضف صورة مهمة</button>
     <a class="snap-btn" href="https://snapchat.com/t/rTGkRoa3" target="_blank" rel="noopener">👻 سناب شات</a>
   </div>
   <div class="ticker" id="ticker" aria-label="آخر العناوين"></div>
@@ -38,6 +53,11 @@
 <main>
   <!-- HOME / NEWS -->
   <section id="view-home" class="view active">
+    <section id="important-section" class="important-section" hidden>
+      <h2 class="important-title">⭐ أخبار مهمة</h2>
+      <p class="muted small">أخبار يختارها وينشرها صاحب المنصة علي_جدو بنفسه.</p>
+      <div id="important-list" class="news-list"></div>
+    </section>
     <div class="toolbar">
       <div class="lang-bar">
         <span class="lang-label">🌐 خانة الترجمة العربية<br>
@@ -149,6 +169,42 @@
       <input type="checkbox" id="set-external"></label>
     <button class="install" id="install-btn" hidden>📲 تثبيت التطبيق على الجهاز</button>
     <p class="muted small">تُحفظ إعداداتك على جهازك فقط.</p>
+    <div class="important-editor" id="important-editor">
+      <h3>✍️ أضف خبراً مهماً (لصاحب المنصة)</h3>
+      <p class="muted small">هذه الخانة لصاحب المنصة علي_جدو وحده. القراء يستطيعون رؤية الخانة لكنهم لا يستطيعون النشر، لأن النشر يحتاج مفتاح حسابك الخاص.</p>
+      <label class="field"><span>📷 صورة الخبر من هاتفك</span>
+        <input id="imp-image" type="file" accept="image/*"></label>
+      <img id="imp-preview" class="imp-preview" alt="معاينة صورة الخبر" hidden>
+      <div class="imp-row">
+        <button type="button" class="imp-btn" id="imp-add">➕ أضف الخبر إلى القائمة</button>
+        <button type="button" class="imp-btn plain" id="imp-clear">مسح الخانات</button>
+      </div>
+      <h4>🗂️ أخبارك المهمة وترتيبها</h4>
+      <p class="muted small">استخدم ⬆️ و⬇️ لترتيب الأخبار كما تريد أن تظهر للقراء، و✏️ للتعديل، و🗑️ للحذف. تُحفظ مسوداتك على هاتفك.</p>
+      <div id="imp-list"></div>
+      <label class="field"><span>🔑 مفتاح النشر الخاص بك (يُحفظ على هاتفك فقط)</span>
+        <input id="imp-token" type="password" dir="ltr" autocomplete="off" placeholder="الصق المفتاح هنا مرة واحدة"></label>
+      <details class="imp-help">
+        <summary>كيف أنشئ مفتاح النشر؟ (مرة واحدة فقط)</summary>
+        <ol>
+          <li>افتح github.com وسجّل دخولك بحسابك alijeedo9.</li>
+          <li>اضغط صورتك أعلى الصفحة ثم <b>Settings</b> (الإعدادات).</li>
+          <li>انزل لأسفل واضغط <b>Developer settings</b> (إعدادات المطوّر).</li>
+          <li>اضغط <b>Personal access tokens</b> ثم <b>Fine-grained tokens</b> ثم <b>Generate new token</b> (إنشاء مفتاح جديد).</li>
+          <li>اكتب اسماً مثل: ali-jeedo-important، واختر مدة الصلاحية الأطول المتاحة.</li>
+          <li>في <b>Repository access</b> اختر <b>Only select repositories</b> ثم اختر مستودعك <b>ali-jeedo9</b> وحده.</li>
+          <li>في <b>Permissions</b> افتح <b>Repository permissions</b> وابحث عن <b>Contents</b> واختر <b>Read and write</b> (قراءة وكتابة).</li>
+          <li>اضغط <b>Generate token</b> (إنشاء المفتاح)، وانسخ المفتاح فوراً والصقه في خانة المفتاح أعلاه.</li>
+        </ol>
+        <p><b>⚠️ لا تشارك هذا المفتاح مع أي شخص أبداً، ولا ترسله لأحد. هو مفتاح موقعك.</b></p>
+      </details>
+      <div class="imp-row">
+        <button type="button" class="imp-btn publish" id="imp-publish">🚀 انشر الأخبار المهمة الآن</button>
+        <button type="button" class="imp-btn plain" id="imp-download">⬇️ تنزيل ملفات النشر (بديل يدوي)</button>
+      </div>
+      <p id="imp-status" class="imp-status" role="status"></p>
+    </div>
+
   </section>
 </main>
 
@@ -159,5 +215,6 @@
 </footer>
 
 <script src="app.js"></script>
+<script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
