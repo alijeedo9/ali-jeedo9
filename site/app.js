@@ -231,7 +231,9 @@ function paragraphs(text) {
   return paras.length ? paras : [text || ""];
 }
 
+let homeScrollY = 0;
 function openReader(it, keepLang) {
+  if (!keepLang) homeScrollY = window.scrollY;
   if (!it) return;
   readerItem = it;
   if (!keepLang) readerLang = null;
@@ -364,7 +366,7 @@ function init() {
     renderNews();
   }));
   $("#search").addEventListener("input", renderNews);
-  $("#reader-back").addEventListener("click", () => showView("home"));
+  $("#reader-back").addEventListener("click", () => { showView("home"); requestAnimationFrame(() => window.scrollTo({ top: homeScrollY })); });
   $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; saveSettings(); });
   $("#set-font").addEventListener("change", (e) => { settings.font = Number(e.target.value); saveSettings(); });
   $("#set-external").addEventListener("change", (e) => { settings.external = e.target.checked; saveSettings(); });

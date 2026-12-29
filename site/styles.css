@@ -174,5 +174,5 @@ body.dark .important-title{color:var(--yellow)}
 .landmarks-caption{position:relative;bottom:auto;margin:10px 0 12px}
 .hero-inner{padding-bottom:4px}
 
-.important-card img{max-height:190px;object-fit:cover;object-position:top}
+.important-card img{height:300px;object-fit:cover;object-position:top}
 .important-card{cursor:pointer}
