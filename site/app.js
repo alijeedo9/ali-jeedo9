@@ -662,3 +662,11 @@ function initImportantEditor() {
   $("#imp-publish").addEventListener("click", publishImportant);
   $("#imp-download").addEventListener("click", downloadImportantFiles);
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+  const b = document.getElementById("owner-add-btn");
+  if (b) b.addEventListener("click", () => {
+    showView("settings");
+    setTimeout(() => document.getElementById("important-editor")?.scrollIntoView({behavior:"smooth"}), 80);
+  });
+});
