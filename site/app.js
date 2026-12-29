@@ -140,6 +140,39 @@ function visibleItems() {
   });
 }
 
+
+// --- Listen button: reads the story aloud with the reader's own device voice ---
+let speakingIdx = null;
+function stopSpeech() {
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  speakingIdx = null;
+  $$("[data-listen]").forEach((b) => { b.textContent = "🔊 استمع للخبر"; b.classList.remove("speaking"); });
+  const rb = $("#reader-listen");
+  if (rb) { rb.textContent = "🔊 استمع للخبر"; rb.classList.remove("speaking"); }
+}
+function speakItem(it, override, btn) {
+  if (!("speechSynthesis" in window)) { btn.textContent = "الصوت غير مدعوم في هذا المتصفح"; return; }
+  if (speakingIdx === items.indexOf(it) && speechSynthesis.speaking) { stopSpeech(); return; }
+  stopSpeech();
+  const ar = isArShown(it, override);
+  const text = displayTitle(it, override) + ". " + displayBody(it, override);
+  const chunks = text.match(/[^.!?…؟]+[.!?…؟]?/g) || [text];
+  const voices = speechSynthesis.getVoices();
+  const voice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(ar ? "ar" : "fr"));
+  speakingIdx = items.indexOf(it);
+  btn.textContent = "⏹ إيقاف الصوت"; btn.classList.add("speaking");
+  chunks.forEach((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk.trim());
+    u.lang = ar ? "ar-SA" : "fr-FR";
+    if (voice) u.voice = voice;
+    u.rate = 0.95;
+    if (i === chunks.length - 1) u.onend = stopSpeech;
+    u.onerror = stopSpeech;
+    speechSynthesis.speak(u);
+  });
+}
+if ("speechSynthesis" in window) speechSynthesis.getVoices();
+
 function renderNews() {
   const list = visibleItems();
   const box = $("#news-list");
@@ -159,12 +192,19 @@ function renderNews() {
       ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, cardLang[idx]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, cardLang[idx]))}</p>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span>${toggle}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}</div></article>`;
   }).join("");
   $$("#news-list .card").forEach((c) => {
     const open = () => openReader(items[Number(c.dataset.idx)]);
     c.addEventListener("click", open);
     c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+  $$("#news-list [data-listen]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(b.dataset.listen);
+      speakItem(items[idx], cardLang[idx], b);
+    });
   });
   $$("#news-list [data-toggle]").forEach((b) => {
     b.addEventListener("click", (e) => {
@@ -192,6 +232,7 @@ function openReader(it, keepLang) {
       ${hasAr(it) ? `<button type="button" data-lang="ar" class="${ar ? "active" : ""}">🇸🇦 الترجمة العربية</button>
          <button type="button" data-lang="fr" class="${ar ? "" : "active"}">🇫🇷 الأصل</button>` : ""}
       ${!it.bodyAr ? `<button type="button" id="reader-translate">🌐 ترجم إلى العربية</button>` : ""}
+      <button type="button" id="reader-listen">🔊 استمع للخبر</button>
     </div>`;
   $("#reader-body").innerHTML = `
     <div class="meta"><span class="badge ${esc(it.sourceKind)}">${KIND_LABEL[it.sourceKind] || ""}</span>
@@ -207,8 +248,10 @@ function openReader(it, keepLang) {
       : "النص منقول من مصدره كما نُشر. للتحقق والمتابعة:"}</p>
     <a class="src-link" href="${esc(it.url)}" target="_blank" rel="noopener">المصدر الأصلي ↗</a>`;
   $$("#reader-body [data-lang]").forEach((b) => {
-    b.addEventListener("click", () => { readerLang = b.dataset.lang; openReader(it, true); });
+    b.addEventListener("click", () => { stopSpeech(); readerLang = b.dataset.lang; openReader(it, true); });
   });
+  const listenBtn = $("#reader-listen");
+  if (listenBtn) listenBtn.addEventListener("click", () => speakItem(it, readerLang, listenBtn));
   const trBtn = $("#reader-translate");
   if (trBtn) trBtn.addEventListener("click", () => translateItem(it, trBtn));
   showView("reader");
@@ -216,6 +259,7 @@ function openReader(it, keepLang) {
 }
 
 function showView(name) {
+  if (name !== "reader") stopSpeech();
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
   $$(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
 }
