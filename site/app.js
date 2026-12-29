@@ -101,13 +101,21 @@ function chunkText(text, limit) {
 }
 async function translateFrAr(text) {
   const parts = [];
-  for (const chunk of chunkText(text, 1200)) {
-    const url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=fr&tl=ar&dt=t&q="
-      + encodeURIComponent(chunk);
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
-    parts.push((data[0] || []).map((seg) => seg && seg[0] ? seg[0] : "").join("").trim());
+  for (const chunk of chunkText(text, 700)) {
+    let done = null;
+    for (const client of ["gtx", "dict-chrome-ex", "gtx"]) {
+      try {
+        const url = "https://translate.googleapis.com/translate_a/single?client=" + client + "&sl=fr&tl=ar&dt=t&q="
+          + encodeURIComponent(chunk);
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        done = (data[0] || []).map((seg) => seg && seg[0] ? seg[0] : "").join("").trim();
+        if (done) break;
+      } catch (e) { await new Promise((r) => setTimeout(r, 2500)); }
+    }
+    if (!done) throw new Error("translate failed");
+    parts.push(done);
   }
   return parts.join(" ").trim();
 }
