@@ -145,3 +145,28 @@ body.dark .important-title{color:var(--yellow)}
 .owner-add-btn{white-space:nowrap}
 .snap-btn{margin-inline-start:0}
 .card-foot{flex-wrap:wrap;gap:8px}
+
+.hero h1,.hero .fr,.slogan{white-space:nowrap}
+.hero-inner>div{width:100%}
+@media(max-width:480px){.hero h1{font-size:2rem}.hero .fr{font-size:.95rem}}
+
+.snap-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#ffe600,#fcd116);color:#111;font-weight:900;padding:12px 22px;border-radius:999px;border:2px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.30);font-size:1rem}
+.snap-ghost{font-size:1.35rem;line-height:1}
+.snap-btn b{background:#111;color:#ffe600;border-radius:999px;padding:2px 12px;font-size:.92rem}
+
+.snap-btn{background:rgba(255,255,255,.85);color:#111;font-weight:700;padding:6px 16px;border-radius:999px;border:1.5px solid var(--gold);box-shadow:none;font-size:.9rem}
+
+.hero{position:relative}
+.snap-btn{position:absolute;top:44px;inset-inline-end:12px;width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;background:#ffe600;color:#111;border:2px solid #fff;border-radius:13px;box-shadow:0 4px 12px rgba(0,0,0,.28);font-size:0;z-index:3}
+.snap-btn::before{content:"👻";font-size:26px;line-height:1}
+
+.snap-btn::before{content:none}
+.landmarks-caption{position:absolute;left:0;right:0;bottom:44px;background:transparent;padding:0 8px;z-index:2}
+.landmarks-caption span{background:rgba(4,47,26,.82);backdrop-filter:blur(2px)}
+.ticker{position:relative;z-index:2}
+
+.snap-btn{overflow:hidden;padding:0;background:#ffe600}
+.snap-btn img{width:100%;height:100%;object-fit:cover;display:block}
+
+.snap-btn{animation:snapWiggle 2.6s ease-in-out infinite;transform-origin:center}
+@keyframes snapWiggle{0%,72%,100%{transform:rotate(0) scale(1)}76%{transform:rotate(-9deg) scale(1.1)}80%{transform:rotate(9deg) scale(1.1)}84%{transform:rotate(-7deg) scale(1.08)}88%{transform:rotate(7deg) scale(1.08)}92%{transform:rotate(0) scale(1)}}
