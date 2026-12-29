@@ -171,8 +171,12 @@
     <p class="muted small">تُحفظ إعداداتك على جهازك فقط.</p>
         <div class="card" id="stats-box" hidden>
       <h2>📊 إحصائيات موقعي</h2>
-      <p class="muted">عدد زيارات موقعك منذ تفعيل الإحصائيات:</p>
-      <p style="font-size:2.2rem;font-weight:800;margin:.3rem 0" id="stats-count">…</p>
+      <table style="width:100%;border-collapse:collapse;margin:.6rem 0;font-size:1.05rem">
+        <tr><td style="padding:.55rem;border-bottom:1px solid #ccc">👥 عدد من دخل الموقع (زوار دون تكرار)</td><td style="padding:.55rem;border-bottom:1px solid #ccc;font-weight:800;font-size:1.4rem" id="stats-unique">…</td></tr>
+        <tr><td style="padding:.55rem;border-bottom:1px solid #ccc">🔁 الزيارات المتكررة</td><td style="padding:.55rem;border-bottom:1px solid #ccc;font-weight:800;font-size:1.4rem" id="stats-repeat">…</td></tr>
+        <tr><td style="padding:.55rem;border-bottom:1px solid #ccc">🆕 زوار جدد منذ آخر مرة فتحت فيها الخانة</td><td style="padding:.55rem;border-bottom:1px solid #ccc;font-weight:800;font-size:1.4rem" id="stats-new">…</td></tr>
+        <tr><td style="padding:.55rem">📈 مجموع الزيارات</td><td style="padding:.55rem;font-weight:800;font-size:1.4rem" id="stats-total">…</td></tr>
+      </table>
       <p class="muted small">للتفاصيل: البلدان، ومن أين جاء الزوار، وتطور الزيارات يوماً وأسبوعاً وشهراً.</p>
       <a class="imp-btn" href="https://alijeedo.goatcounter.com" target="_blank" rel="noopener">📈 افتح الإحصائيات الكاملة</a>
     </div>

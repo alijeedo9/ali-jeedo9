@@ -722,8 +722,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
 fetch("https://alijeedo.goatcounter.com/counter/TOTAL.json")
   .then((r) => r.json())
-  .then((d) => { const el = document.getElementById("stats-count"); if (el) el.textContent = (d.count || "0") + " زيارة"; })
-  .catch(() => { const el = document.getElementById("stats-count"); if (el) el.textContent = "افتح الإحصائيات الكاملة"; });
+  .then((d) => {
+    const total = parseInt(d.count || "0", 10), unique = parseInt(d.count_unique || d.count || "0", 10);
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set("stats-unique", unique);
+    try {
+      const prev = parseInt(localStorage.getItem("ali-jeedo-stats-unique") || "", 10);
+      set("stats-new", isNaN(prev) ? "—" : Math.max(0, unique - prev));
+      localStorage.setItem("ali-jeedo-stats-unique", String(unique));
+    } catch (e) {} set("stats-total", total); set("stats-repeat", Math.max(0, total - unique));
+  })
+  .catch(() => {});
 
 try {
   if (localStorage.getItem("ali-jeedo-gh-token")) {
