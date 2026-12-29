@@ -184,7 +184,7 @@ function renderNews() {
   box.innerHTML = list.map((it) => {
     const idx = items.indexOf(it);
     const ar = isArShown(it, cardLang[idx]);
-    const toggle = "";
+    const toggle = `<button class="card-listen card-translate" data-toggle="${idx}" type="button">${ar ? "🇫🇷 الأصل" : "🌐 الترجمة العربية"}</button>`;
     return `<article class="card" data-idx="${idx}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, cardLang[idx]))}">
       <div class="meta"><span class="badge ${esc(it.sourceKind)}">${KIND_LABEL[it.sourceKind] || ""}</span>
       <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
@@ -209,6 +209,7 @@ function renderNews() {
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       const idx = Number(b.dataset.toggle);
+      if (!isArShown(items[idx], cardLang[idx]) && !items[idx].titleAr) { translateItem(items[idx], b); return; }
       cardLang[idx] = isArShown(items[idx], cardLang[idx]) ? "fr" : "ar";
       renderNews();
     });
@@ -413,7 +414,7 @@ function renderImportant() {
   const shownItems = impExpanded ? importantItems : importantItems.slice(0, 1);
   box.innerHTML = shownItems.map((it) => {
     const ar = isArShown(it, impLang[it.id]);
-    const toggle = "";
+    const toggle = `<button class="card-listen card-translate" data-toggle="${idx}" type="button">${ar ? "🇫🇷 الأصل" : "🌐 الترجمة العربية"}</button>`;
     return `<article class="card important-card" data-imp-id="${esc(it.id)}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, impLang[it.id]))}">
       <div class="meta"><span class="badge important">⭐ خبر مهم</span>
       <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
@@ -742,5 +743,7 @@ try {
   if (localStorage.getItem("ali-jeedo-gh-token")) {
     const sb = document.getElementById("stats-box");
     if (sb) sb.hidden = false;
+    const ob = document.getElementById("owner-add-btn");
+    if (ob) ob.hidden = false;
   }
 } catch (e) {}

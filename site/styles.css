@@ -139,3 +139,9 @@ body.dark .important-title{color:var(--yellow)}
 .landmarks-caption{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;background:rgba(247,243,232,.92);padding:7px 10px}
 .landmarks-caption span{background:var(--dark);color:var(--yellow);border:1.5px solid var(--gold);border-radius:999px;padding:2px 14px;font-weight:800;font-size:.9rem}
 .owner-avatar{filter:drop-shadow(0 6px 16px rgba(0,0,0,.35))}
+
+.hero-inner{flex-direction:column;text-align:center;gap:6px;padding:18px 16px 12px}
+.hero h1{font-size:2.4rem}
+.owner-add-btn{white-space:nowrap}
+.snap-btn{margin-inline-start:0}
+.card-foot{flex-wrap:wrap;gap:8px}
