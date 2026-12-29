@@ -150,7 +150,7 @@ function stopSpeech() {
   const rb = $("#reader-listen");
   if (rb) { rb.textContent = "🔊 استمع للخبر"; rb.classList.remove("speaking"); }
 }
-function speakItem(it, override, btn) {
+function speakItem(it, override, btn, rate) {
   if (!("speechSynthesis" in window)) { btn.textContent = "الصوت غير مدعوم في هذا المتصفح"; return; }
   const speakKey = it.id || items.indexOf(it);
   if (speakingIdx === speakKey && speechSynthesis.speaking) { stopSpeech(); return; }
@@ -166,7 +166,7 @@ function speakItem(it, override, btn) {
     const u = new SpeechSynthesisUtterance(chunk.trim());
     u.lang = ar ? "ar-SA" : "fr-FR";
     if (voice) u.voice = voice;
-    u.rate = 0.95;
+    u.rate = rate || 0.95;
     if (i === chunks.length - 1) u.onend = stopSpeech;
     u.onerror = stopSpeech;
     speechSynthesis.speak(u);
@@ -419,13 +419,23 @@ function renderImportant() {
       ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, impLang[it.id]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, impLang[it.id]))}</p>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button>${toggle}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button><button class="card-listen" data-imp-speed type="button">⏩ سرعة الصوت</button>${toggle}</div></article>`;
   }).join("");
   const byId = (id) => importantItems.find((x) => x.id === id);
   $$("#important-list .card").forEach((c) => {
     const open = () => openReader(byId(c.dataset.impId));
     c.addEventListener("click", open);
     c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+  $$("#important-list [data-imp-speed]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const rates = [0.75, 0.95, 1.25, 1.5];
+      const labels = ["🐢 بطيء", "🔊 عادي", "⏩ سريع", "🚀 أسرع"];
+      const i = (rates.indexOf(impSpeechRate) + 1) % rates.length;
+      impSpeechRate = rates[i];
+      $$("#important-list [data-imp-speed]").forEach((x) => { x.textContent = labels[i] + " ×" + rates[i]; });
+    });
   });
   $$("#important-list [data-imp-listen]").forEach((b) => {
     b.addEventListener("click", (e) => {
@@ -434,7 +444,7 @@ function renderImportant() {
       const speakImageText = (t) => {
         if (!t) { b.textContent = "لا نص واضح في الصورة"; return; }
         const tmp = { id: it.id, titleAr: "", title: "", bodyAr: t, body: t };
-        speakItem(tmp, "ar", b);
+        speakItem(tmp, "ar", b, impSpeechRate);
       };
       const existing = displayBody(it, impLang[it.id]);
       if (!existing && it.image) {
@@ -461,9 +471,19 @@ function loadTesseract() {
 }
 async function ocrImage(src) {
   await loadTesseract();
-  const { data } = await Tesseract.recognize(src, "ara+fra");
+  let input = src;
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    const y0 = Math.round(img.height * 0.50), y1 = Math.round(img.height * 0.81);
+    const c = document.createElement("canvas");
+    c.width = img.width; c.height = Math.max(1, y1 - y0);
+    c.getContext("2d").drawImage(img, 0, y0, img.width, c.height, 0, 0, img.width, c.height);
+    input = c;
+  } catch (e) { input = src; }
+  const { data } = await Tesseract.recognize(input, "ara+fra");
   return (data.text || "").replace(/\s+/g, " ").trim();
 }
+let impSpeechRate = 0.95;
 
 // ---------- Owner editor ----------
 let impDrafts = null;      // raw draft items (may carry imageData)
