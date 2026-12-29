@@ -121,7 +121,7 @@ class Translator:
         parts = []
         for chunk in _chunk_text(text):
             translated = None
-            for attempt in range(2):
+            for attempt in range(4):
                 try:
                     translated = self._translate_chunk(chunk)
                     self.requests += 1
@@ -133,7 +133,7 @@ class Translator:
                     if self.consecutive_failures >= TRANSLATE_MAX_FAILURES:
                         self.enabled = False
                         return ""
-                    time.sleep(5 * (attempt + 1))  # back off, then one retry
+                    time.sleep(8 * (attempt + 1))  # back off, then retry
             if not translated:
                 return ""
             parts.append(translated.strip())
