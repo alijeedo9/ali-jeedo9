@@ -431,9 +431,38 @@ function renderImportant() {
     b.addEventListener("click", (e) => {
       e.stopPropagation();
       const it = byId(b.dataset.impListen);
-      speakItem(it, impLang[it.id], b);
+      const speakImageText = (t) => {
+        if (!t) { b.textContent = "لا نص واضح في الصورة"; return; }
+        const tmp = { id: it.id, titleAr: "", title: "", bodyAr: t, body: t };
+        speakItem(tmp, "ar", b);
+      };
+      const existing = displayBody(it, impLang[it.id]);
+      if (!existing && it.image) {
+        b.textContent = "⏳ جارٍ قراءة الصورة…";
+        ocrImage(it.image).then((t) => { it.bodyAr = t; it.bodyFr = t; speakImageText(t); })
+          .catch(() => speakImageText(""));
+      } else speakImageText(existing);
     });
   });
+}
+
+
+// ---------- OCR: read text inside important-news images ----------
+let impOcrText = "";
+let tesseractLoading = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tesseractLoading) tesseractLoading = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+  return tesseractLoading;
+}
+async function ocrImage(src) {
+  await loadTesseract();
+  const { data } = await Tesseract.recognize(src, "ara+fra");
+  return (data.text || "").replace(/\s+/g, " ").trim();
 }
 
 // ---------- Owner editor ----------
@@ -506,7 +535,7 @@ function renderImpList() {
 function clearImpForm() {
   ["imp-image"]
     .forEach((id) => { $("#" + id).value = ""; });
-  impImageData = ""; impEditingId = null;
+  impImageData = ""; impOcrText = ""; impEditingId = null;
   $("#imp-preview").hidden = true;
   $("#imp-add").textContent = "➕ أضف الخبر إلى القائمة";
 }
@@ -624,7 +653,10 @@ function initImportantEditor() {
       impImageData = await resizeImageFile(file);
       const prev = $("#imp-preview");
       prev.src = impImageData; prev.hidden = false;
-      impStatus("📷 أُضيفت الصورة. أكمل الخبر ثم اضغط «أضف الخبر إلى القائمة».");
+      impStatus("📷 أُضيفت الصورة. جارٍ قراءة النص داخلها للصوت…");
+      impOcrText = "";
+      try { impOcrText = await ocrImage(impImageData); } catch (e) { impOcrText = ""; }
+      impStatus(impOcrText ? "✅ قُرئ النص داخل الصورة وسيقرأه زر الصوت. اضغط «أضف الخبر إلى القائمة»." : "📷 أُضيفت الصورة. اضغط «أضف الخبر إلى القائمة».");
     } catch (err) {
       impStatus("❌ تعذّرت قراءة هذه الصورة. جرّب صورة أخرى.");
     }
@@ -633,9 +665,9 @@ function initImportantEditor() {
     const item = {
       id: impEditingId || ("imp-" + Date.now().toString(36)),
       titleFr: "⭐ خبر مهم",
-      bodyFr: "",
+      bodyFr: impOcrText || "",
       titleAr: "⭐ خبر مهم",
-      bodyAr: "",
+      bodyAr: impOcrText || "",
       source: "علي_جدو | Ali_jeedo",
       sourceUrl: "",
       publishedAt: new Date().toISOString(),
