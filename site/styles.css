@@ -96,3 +96,9 @@ footer p{margin:8px 0 0}
 .fr-text{direction:ltr;text-align:left}
 .card-listen{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-weight:800;cursor:pointer}
 .card-listen.speaking,#reader-listen.speaking{background:var(--red,#ce1126);border-color:var(--red,#ce1126);color:#fff}
+
+/* Owner photo as a soft transparent watermark behind the whole site */
+body::before{content:"";position:fixed;inset:0;background:url("assets/owner.jpg") center top/cover no-repeat;opacity:.10;pointer-events:none;z-index:0}
+body>*{position:relative;z-index:1}
+.dhikr{background:linear-gradient(90deg,#007a3d,#042f1a,#007a3d);color:#fcd116;text-align:center;font-weight:800;font-size:1.05rem;padding:10px 14px;letter-spacing:.2px}
+.dhikr.friday{background:linear-gradient(90deg,#8a6d00,#042f1a,#8a6d00);font-size:1.15rem}

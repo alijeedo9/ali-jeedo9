@@ -350,3 +350,12 @@ function init() {
   }
 }
 document.addEventListener("DOMContentLoaded", init);
+
+// Opening dhikr; on Fridays it becomes blessings on the Prophet ﷺ
+(function () {
+  const el = document.getElementById("dhikr");
+  if (el && new Date().getDay() === 5) {
+    el.textContent = "🕌 جمعة مباركة — اللهم صلِّ وسلِّم وبارك على نبينا محمد ﷺ";
+    el.classList.add("friday");
+  }
+})();

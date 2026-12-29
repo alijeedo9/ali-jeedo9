@@ -1,7 +1,7 @@
-const CACHE = "ali-jeedo-v1";
+const CACHE = "ali-jeedo-v2";
 const SHELL = [
   ".", "index.html", "styles.css", "app.js", "manifest.webmanifest",
-  "assets/icon-192.png", "assets/icon-512.png", "assets/frame.jpg"
+  "assets/icon-192.png", "assets/icon-512.png", "assets/frame.jpg", "assets/owner.jpg"
 ];
 
 self.addEventListener("install", (e) => {
@@ -32,12 +32,14 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
-  // shell: cache first
+  // shell: network first so updates reach readers, cache as offline fallback
   e.respondWith(
-    caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
-      return res;
-    }))
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
