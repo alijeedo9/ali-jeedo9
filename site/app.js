@@ -137,6 +137,24 @@ async function translateItem(it, btn) {
   }
 }
 
+function likedIds(){ try{return JSON.parse(localStorage.getItem("ali-jeedo-likes")||"[]")}catch(e){return[]} }
+function likeBtn(id){ const on=likedIds().includes(id); return `<button class="card-listen" data-like="${esc(id)}" type="button">${on?"❤️ أعجبني":"🤍 إعجاب"}</button>`; }
+function shareBtn(id){ return `<button class="card-listen" data-share="${esc(id)}" type="button">↗️ مشاركة</button>`; }
+function bindLikeShare(scope, find){
+  $$(scope+" [data-like]").forEach((b)=>b.addEventListener("click",(e)=>{e.stopPropagation();
+    let l=likedIds(); const id=b.dataset.like;
+    l=l.includes(id)?l.filter(x=>x!==id):[...l,id];
+    localStorage.setItem("ali-jeedo-likes",JSON.stringify(l));
+    b.textContent=l.includes(id)?"❤️ أعجبني":"🤍 إعجاب";}));
+  $$(scope+" [data-share]").forEach((b)=>b.addEventListener("click",async(e)=>{e.stopPropagation();
+    const it=find(b.dataset.share); if(!it)return;
+    const title=displayTitle(it,null)||"أخبار مالي";
+    const url="https://alijeedo9.github.io/ali-jeedo9/";
+    const text=title+"\nعلي_جدو | Ali_jeedo – أخبار مالي\n"+url;
+    if(navigator.share){ try{await navigator.share({title,text,url})}catch(err){} }
+    else { try{await navigator.clipboard.writeText(text); b.textContent="✅ نُسخ الرابط";}catch(err){} }
+  }));
+}
 function visibleItems() {
   const q = $("#search").value.trim().toLowerCase();
   return items.filter((it) => {
@@ -199,7 +217,7 @@ function renderNews() {
       ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, cardLang[idx]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, cardLang[idx]))}</p>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id||it.url)}${shareBtn(it.id||it.url)}</div></article>`;
   }).join("");
   $$("#news-list .card").forEach((c) => {
     const open = () => openReader(items[Number(c.dataset.idx)]);
@@ -222,6 +240,7 @@ function renderNews() {
       renderNews();
     });
   });
+  bindLikeShare("#news-list", (id) => items.find((x) => (x.id || x.url) === id));
 }
 
 function paragraphs(text) {
@@ -469,13 +488,14 @@ function renderImportant() {
       </div>
       ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, impLang[it.id]))}</h3>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button><button class="card-listen" data-imp-speed type="button">⏩ سرعة الصوت</button>${toggle}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button><button class="card-listen" data-imp-speed type="button">⏩ سرعة الصوت</button>${likeBtn(it.id)}${shareBtn(it.id)}</div></article>`;
   }).join("") + (importantItems.length > 1 ? `<button class="imp-btn" id="imp-more" type="button" style="width:100%;padding:.9rem;font-size:1.05rem">${impExpanded ? "🔼 إخفاء الصور السابقة" : "⭐ اكتشف المزيد من الأخبار المهمة (" + importantItems.length + ")"}</button>` : "");
   if (!impExpanded && readIds.length) box.innerHTML += `<button class="imp-btn" id="imp-read" type="button" style="width:100%;padding:.7rem">📚 الأخبار التي قرأتها (${readIds.filter((id) => importantItems.some((x) => x.id === id)).length})</button>`;
   const readBtn = $("#imp-read");
   if (readBtn) readBtn.addEventListener("click", () => { impExpanded = true; renderImportant(); });
   const moreBtn = $("#imp-more");
   if (moreBtn) moreBtn.addEventListener("click", () => { impExpanded = !impExpanded; renderImportant(); });
+  bindLikeShare("#important-list", (id) => importantItems.find((x) => x.id === id));
   const byId = (id) => importantItems.find((x) => x.id === id);
   $$("#important-list .card").forEach((c) => {
     const open = () => openReader(byId(c.dataset.impId));
