@@ -245,9 +245,28 @@ function openReader(it, keepLang) {
       <div class="meta"><span class="badge important">⭐ خبر مهم</span>
       <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span></div>
       ${it.image ? `<img src="${esc(it.image)}" alt="" style="width:100%;border-radius:14px">` : ""}
-      <div class="reader-toggle"><button type="button" id="reader-listen">🔊 استمع للخبر</button></div>`;
+      <div class="reader-toggle"><button type="button" id="reader-listen">🔊 استمع للخبر</button><button type="button" id="reader-speed">⏩ سرعة الصوت</button></div>`;
     const lb = $("#reader-listen");
-    if (lb) lb.addEventListener("click", () => speakItem(it, readerLang, lb));
+    if (lb) lb.addEventListener("click", async () => {
+      const speakText = (t) => {
+        if (!t) { lb.textContent = "لا نص واضح في الصورة"; return; }
+        speakItem({ id: it.id, titleAr: "", title: "", bodyAr: t, body: t }, "ar", lb, impSpeechRate);
+      };
+      const existing = displayBody(it, null);
+      if (!existing && it.image) {
+        lb.textContent = "⏳ جارٍ قراءة الصورة…";
+        try { const t = await ocrImage(it.image); it.bodyAr = t; it.bodyFr = t; speakText(t); }
+        catch (e) { speakText(""); }
+      } else speakText(existing);
+    });
+    const sb = $("#reader-speed");
+    if (sb) sb.addEventListener("click", () => {
+      const rates = [0.75, 0.95, 1.25, 1.5];
+      const labels = ["🐢 بطيء", "🔊 عادي", "⏩ سريع", "🚀 أسرع"];
+      const i = (rates.indexOf(impSpeechRate) + 1) % rates.length;
+      impSpeechRate = rates[i];
+      sb.textContent = labels[i] + " ×" + rates[i];
+    });
     showView("reader");
     window.scrollTo({ top: 0 });
     return;
