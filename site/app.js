@@ -719,3 +719,8 @@ document.addEventListener("DOMContentLoaded", () => {
     setTimeout(() => document.getElementById("important-editor")?.scrollIntoView({behavior:"smooth"}), 80);
   });
 });
+
+fetch("https://alijeedo.goatcounter.com/counter/TOTAL.json")
+  .then((r) => r.json())
+  .then((d) => { const el = document.getElementById("stats-count"); if (el) el.textContent = (d.count || "0") + " زيارة"; })
+  .catch(() => { const el = document.getElementById("stats-count"); if (el) el.textContent = "افتح الإحصائيات الكاملة"; });
