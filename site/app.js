@@ -364,7 +364,8 @@ document.addEventListener("DOMContentLoaded", init);
 
 
 // ================= ⭐ Important news (owner-published) =================
-let importantItems = [];       // published items, normalized like news items
+let importantItems = [];
+let impExpanded = false;       // published items, normalized like news items
 const impLang = {};            // per-card language override by id
 const IMP_DRAFT_KEY = "ali-jeedo-important-drafts";
 const IMP_TOKEN_KEY = "ali-jeedo-gh-token";
@@ -409,7 +410,8 @@ function renderImportant() {
   if (!section || !box) return;
   section.hidden = !importantItems.length;
   if (!importantItems.length) { box.innerHTML = ""; return; }
-  box.innerHTML = importantItems.map((it) => {
+  const shownItems = impExpanded ? importantItems : importantItems.slice(0, 1);
+  box.innerHTML = shownItems.map((it) => {
     const ar = isArShown(it, impLang[it.id]);
     const toggle = "";
     return `<article class="card important-card" data-imp-id="${esc(it.id)}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, impLang[it.id]))}">
@@ -420,7 +422,9 @@ function renderImportant() {
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, impLang[it.id]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, impLang[it.id]))}</p>
       <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button><button class="card-listen" data-imp-speed type="button">⏩ سرعة الصوت</button>${toggle}</div></article>`;
-  }).join("");
+  }).join("") + (importantItems.length > 1 ? `<button class="imp-btn" id="imp-more" type="button" style="width:100%;padding:.9rem;font-size:1.05rem">${impExpanded ? "🔼 إخفاء الصور السابقة" : "⭐ اكتشف المزيد من الأخبار المهمة (" + importantItems.length + ")"}</button>` : "");
+  const moreBtn = $("#imp-more");
+  if (moreBtn) moreBtn.addEventListener("click", () => { impExpanded = !impExpanded; renderImportant(); });
   const byId = (id) => importantItems.find((x) => x.id === id);
   $$("#important-list .card").forEach((c) => {
     const open = () => openReader(byId(c.dataset.impId));
