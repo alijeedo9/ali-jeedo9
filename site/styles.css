@@ -170,3 +170,6 @@ body.dark .important-title{color:var(--yellow)}
 
 .snap-btn{animation:snapWiggle 2.6s ease-in-out infinite;transform-origin:center}
 @keyframes snapWiggle{0%,72%,100%{transform:rotate(0) scale(1)}76%{transform:rotate(-9deg) scale(1.1)}80%{transform:rotate(9deg) scale(1.1)}84%{transform:rotate(-7deg) scale(1.08)}88%{transform:rotate(7deg) scale(1.08)}92%{transform:rotate(0) scale(1)}}
+
+.landmarks-caption{position:relative;bottom:auto;margin:10px 0 12px}
+.hero-inner{padding-bottom:4px}
