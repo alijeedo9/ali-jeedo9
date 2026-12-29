@@ -228,6 +228,22 @@ function openReader(it, keepLang) {
   readerItem = it;
   if (!keepLang) readerLang = null;
   const ar = isArShown(it, readerLang);
+  if (it.sourceKind === "important") {
+    try {
+      const r = JSON.parse(localStorage.getItem("ali-jeedo-imp-read") || "[]");
+      if (!r.includes(it.id)) { r.push(it.id); localStorage.setItem("ali-jeedo-imp-read", JSON.stringify(r)); }
+    } catch (e) {}
+    $("#reader-body").innerHTML = `
+      <div class="meta"><span class="badge important">⭐ خبر مهم</span>
+      <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span></div>
+      ${it.image ? `<img src="${esc(it.image)}" alt="" style="width:100%;border-radius:14px">` : ""}
+      <div class="reader-toggle"><button type="button" id="reader-listen">🔊 استمع للخبر</button></div>`;
+    const lb = $("#reader-listen");
+    if (lb) lb.addEventListener("click", () => speakItem(it, readerLang, lb));
+    showView("reader");
+    window.scrollTo({ top: 0 });
+    return;
+  }
   const langBar = `<div class="reader-toggle" role="group" aria-label="لغة الخبر">
       ${hasAr(it) ? `<button type="button" data-lang="ar" class="${ar ? "active" : ""}">🇸🇦 الترجمة العربية</button>
          <button type="button" data-lang="fr" class="${ar ? "" : "active"}">🇫🇷 الأصل</button>` : ""}
@@ -411,19 +427,24 @@ function renderImportant() {
   if (!section || !box) return;
   section.hidden = !importantItems.length;
   if (!importantItems.length) { box.innerHTML = ""; return; }
-  const shownItems = impExpanded ? importantItems : importantItems.slice(0, 1);
+  let readIds = [];
+  try { readIds = JSON.parse(localStorage.getItem("ali-jeedo-imp-read") || "[]"); } catch (e) {}
+  const unread = importantItems.filter((x) => !readIds.includes(x.id));
+  const shownItems = impExpanded ? importantItems : (unread.length ? unread.slice(0, 1) : importantItems.slice(0, 1));
   box.innerHTML = shownItems.map((it) => {
     const ar = isArShown(it, impLang[it.id]);
-    const toggle = `<button class="card-listen card-translate" data-toggle="${idx}" type="button">${ar ? "🇫🇷 الأصل" : "🌐 الترجمة العربية"}</button>`;
+    const toggle = "";
     return `<article class="card important-card" data-imp-id="${esc(it.id)}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, impLang[it.id]))}">
       <div class="meta"><span class="badge important">⭐ خبر مهم</span>
       <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
       </div>
       ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, impLang[it.id]))}</h3>
-      <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, impLang[it.id]))}</p>
       <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button><button class="card-listen" data-imp-speed type="button">⏩ سرعة الصوت</button>${toggle}</div></article>`;
   }).join("") + (importantItems.length > 1 ? `<button class="imp-btn" id="imp-more" type="button" style="width:100%;padding:.9rem;font-size:1.05rem">${impExpanded ? "🔼 إخفاء الصور السابقة" : "⭐ اكتشف المزيد من الأخبار المهمة (" + importantItems.length + ")"}</button>` : "");
+  if (!impExpanded && readIds.length) box.innerHTML += `<button class="imp-btn" id="imp-read" type="button" style="width:100%;padding:.7rem">📚 الأخبار التي قرأتها (${readIds.filter((id) => importantItems.some((x) => x.id === id)).length})</button>`;
+  const readBtn = $("#imp-read");
+  if (readBtn) readBtn.addEventListener("click", () => { impExpanded = true; renderImportant(); });
   const moreBtn = $("#imp-more");
   if (moreBtn) moreBtn.addEventListener("click", () => { impExpanded = !impExpanded; renderImportant(); });
   const byId = (id) => importantItems.find((x) => x.id === id);
