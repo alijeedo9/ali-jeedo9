@@ -441,6 +441,7 @@ let impDrafts = null;      // raw draft items (may carry imageData)
 let impEditingId = null;
 let impImageData = "";     // data URL of the picked photo, resized
 
+function existingImage(){ const d=loadImpDrafts().find(x=>x.id===impEditingId); return d&&(d.imageData||d.image); }
 function impStatus(msg) { const el = $("#imp-status"); if (el) el.textContent = msg; }
 function loadImpDrafts() {
   if (impDrafts) return impDrafts;
@@ -493,10 +494,6 @@ function renderImpList() {
   $$("#imp-list [data-imp-edit]").forEach((b) => b.addEventListener("click", () => {
     const d = drafts[Number(b.dataset.impEdit)];
     impEditingId = d.id;
-    $("#imp-title-ar").value = d.titleAr || "";
-    $("#imp-body-ar").value = d.bodyAr || "";
-    $("#imp-source").value = d.source || "";
-    $("#imp-source-url").value = d.sourceUrl || "";
     impImageData = d.imageData || "";
     const prev = $("#imp-preview");
     if (d.imageData || d.image) { prev.src = d.imageData || d.image; prev.hidden = false; }
@@ -507,7 +504,7 @@ function renderImpList() {
   }));
 }
 function clearImpForm() {
-  ["imp-title-ar", "imp-body-ar", "imp-source", "imp-source-url", "imp-image"]
+  ["imp-image"]
     .forEach((id) => { $("#" + id).value = ""; });
   impImageData = ""; impEditingId = null;
   $("#imp-preview").hidden = true;
@@ -635,15 +632,15 @@ function initImportantEditor() {
   $("#imp-add").addEventListener("click", () => {
     const item = {
       id: impEditingId || ("imp-" + Date.now().toString(36)),
-      titleFr: $("#imp-title-ar").value.trim(),
-      bodyFr: $("#imp-body-ar").value.trim(),
-      titleAr: $("#imp-title-ar").value.trim(),
-      bodyAr: $("#imp-body-ar").value.trim(),
-      source: $("#imp-source").value.trim() || "علي_جدو | Ali_jeedo",
-      sourceUrl: $("#imp-source-url").value.trim(),
+      titleFr: "⭐ خبر مهم",
+      bodyFr: "",
+      titleAr: "⭐ خبر مهم",
+      bodyAr: "",
+      source: "علي_جدو | Ali_jeedo",
+      sourceUrl: "",
       publishedAt: new Date().toISOString(),
     };
-    if (!item.titleAr && !item.titleFr) { impStatus("⚠️ اكتب عنوان الخبر أولاً."); return; }
+    if (!impImageData && !existingImage()) { impStatus("⚠️ اختر الصورة أولاً."); return; }
     const drafts = loadImpDrafts();
     const existing = drafts.find((d) => d.id === item.id);
     if (existing) {
