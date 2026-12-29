@@ -104,3 +104,30 @@ body>*{position:relative;z-index:1}
 .dhikr.friday{background:linear-gradient(90deg,#8a6d00,#042f1a,#8a6d00);font-size:1.15rem}
 
 .owner-avatar{width:92px;height:92px;object-fit:cover;object-position:center 18%;border-radius:50%;border:3px solid #fcd116;box-shadow:0 4px 18px rgba(0,0,0,.45)}
+
+/* Important news (owner-published) */
+.important-section{margin-bottom:18px}
+.important-title{margin:6px 0 2px;color:var(--dark);font-size:1.35rem}
+body.dark .important-title{color:var(--yellow)}
+.important-card{border-top:4px solid var(--yellow);outline:1px solid var(--gold)}
+.important-card img{width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin:6px 0}
+.badge.important{background:var(--gold);color:#111}
+.important-editor{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:16px;margin-top:18px}
+.important-editor h3{margin-top:0}
+.field{display:block;margin:12px 0;font-weight:700}
+.field span{display:block;margin-bottom:5px}
+.field input,.field textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-weight:400}
+.imp-preview{display:block;max-width:100%;max-height:260px;border-radius:12px;margin:8px auto;border:2px solid var(--gold)}
+.imp-row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.imp-btn{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer}
+.imp-btn.gold{background:var(--yellow);color:#111;border-color:var(--gold)}
+.imp-btn.plain{background:var(--bg);color:var(--text);border-color:var(--border)}
+.imp-btn.publish{background:var(--dark);color:var(--yellow);border:2px solid var(--gold);flex:1}
+.imp-btn:disabled{opacity:.55;cursor:wait}
+.imp-item{display:flex;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px}
+.imp-item img{width:54px;height:54px;object-fit:cover;border-radius:9px}
+.imp-item .imp-item-title{flex:1;font-weight:700}
+.imp-item button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:10px;padding:7px 10px;font:inherit;cursor:pointer}
+.imp-help{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:10px 0}
+.imp-help summary{font-weight:800;cursor:pointer}
+.imp-status{font-weight:800;min-height:1.4em}

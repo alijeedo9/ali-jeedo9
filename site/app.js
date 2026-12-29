@@ -142,7 +142,7 @@ function visibleItems() {
 
 
 // --- Listen button: reads the story aloud with the reader's own device voice ---
-let speakingIdx = null;
+let speakingIdx = null; // key of the item being read aloud
 function stopSpeech() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   speakingIdx = null;
@@ -152,14 +152,15 @@ function stopSpeech() {
 }
 function speakItem(it, override, btn) {
   if (!("speechSynthesis" in window)) { btn.textContent = "الصوت غير مدعوم في هذا المتصفح"; return; }
-  if (speakingIdx === items.indexOf(it) && speechSynthesis.speaking) { stopSpeech(); return; }
+  const speakKey = it.id || items.indexOf(it);
+  if (speakingIdx === speakKey && speechSynthesis.speaking) { stopSpeech(); return; }
   stopSpeech();
   const ar = isArShown(it, override);
   const text = displayTitle(it, override) + ". " + displayBody(it, override);
   const chunks = text.match(/[^.!?…؟]+[.!?…؟]?/g) || [text];
   const voices = speechSynthesis.getVoices();
   const voice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(ar ? "ar" : "fr"));
-  speakingIdx = items.indexOf(it);
+  speakingIdx = speakKey;
   btn.textContent = "⏹ إيقاف الصوت"; btn.classList.add("speaking");
   chunks.forEach((chunk, i) => {
     const u = new SpeechSynthesisUtterance(chunk.trim());
@@ -183,9 +184,7 @@ function renderNews() {
   box.innerHTML = list.map((it) => {
     const idx = items.indexOf(it);
     const ar = isArShown(it, cardLang[idx]);
-    const toggle = hasAr(it)
-      ? `<button class="card-toggle" data-toggle="${idx}" type="button">${ar ? "الأصل 🇫🇷" : "الترجمة العربية 🇸🇦"}</button>`
-      : "";
+    const toggle = "";
     return `<article class="card" data-idx="${idx}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, cardLang[idx]))}">
       <div class="meta"><span class="badge ${esc(it.sourceKind)}">${KIND_LABEL[it.sourceKind] || ""}</span>
       <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
@@ -235,7 +234,7 @@ function openReader(it, keepLang) {
       <button type="button" id="reader-listen">🔊 استمع للخبر</button>
     </div>`;
   $("#reader-body").innerHTML = `
-    <div class="meta"><span class="badge ${esc(it.sourceKind)}">${KIND_LABEL[it.sourceKind] || ""}</span>
+    <div class="meta"><span class="badge ${esc(it.sourceKind)}">${esc(it.badgeLabel || KIND_LABEL[it.sourceKind] || "")}</span>
     <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
     ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
     ${langBar}
@@ -246,7 +245,7 @@ function openReader(it, keepLang) {
     <p class="muted small">${ar
       ? "الترجمة العربية آلية من النص الفرنسي الأصلي، والأسماء والأرقام كما وردت. للتحقق والمتابعة:"
       : "النص منقول من مصدره كما نُشر. للتحقق والمتابعة:"}</p>
-    <a class="src-link" href="${esc(it.url)}" target="_blank" rel="noopener">المصدر الأصلي ↗</a>`;
+    ${it.url ? `<a class="src-link" href="${esc(it.url)}" target="_blank" rel="noopener">المصدر الأصلي ↗</a>` : ""}`;
   $$("#reader-body [data-lang]").forEach((b) => {
     b.addEventListener("click", () => { stopSpeech(); readerLang = b.dataset.lang; openReader(it, true); });
   });
@@ -279,6 +278,7 @@ function saveSettings() {
   localStorage.setItem("ali-jeedo-settings", JSON.stringify(settings));
   applySettings();
   renderNews();
+  renderImportant();
 }
 function loadNewsTickerOnly() {
   if (items.length) {
@@ -333,6 +333,8 @@ function init() {
   }));
   applySettings();
   loadNews();
+  loadImportant();
+  initImportantEditor();
 
   let deferred = null;
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -359,3 +361,304 @@ document.addEventListener("DOMContentLoaded", init);
     el.classList.add("friday");
   }
 })();
+
+
+// ================= ⭐ Important news (owner-published) =================
+let importantItems = [];       // published items, normalized like news items
+const impLang = {};            // per-card language override by id
+const IMP_DRAFT_KEY = "ali-jeedo-important-drafts";
+const IMP_TOKEN_KEY = "ali-jeedo-gh-token";
+const IMP_REPO = "alijeedo9/ali-jeedo9";
+
+function normalizeImportant(raw) {
+  return {
+    id: raw.id || ("imp-" + Math.random().toString(36).slice(2, 10)),
+    title: raw.titleFr || raw.titleAr || "",
+    titleAr: raw.titleAr || "",
+    body: raw.bodyFr || raw.bodyAr || "",
+    bodyAr: raw.bodyAr || "",
+    snippet: raw.bodyFr || raw.bodyAr || "",
+    source: raw.source || "علي_جدو | Ali_jeedo",
+    url: raw.sourceUrl || "",
+    image: raw.image || "",
+    publishedAt: raw.publishedAt || "",
+    order: typeof raw.order === "number" ? raw.order : 0,
+    sourceKind: "important",
+    badgeLabel: "⭐ خبر مهم",
+  };
+}
+function sortImportant(list) {
+  return list.slice().sort((a, b) =>
+    (a.order - b.order) ||
+    String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+}
+async function loadImportant() {
+  try {
+    const res = await fetch("important.json", { cache: "no-cache" });
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    importantItems = sortImportant((data.items || []).map(normalizeImportant));
+  } catch (e) {
+    importantItems = [];
+  }
+  renderImportant();
+}
+function renderImportant() {
+  const section = $("#important-section");
+  const box = $("#important-list");
+  if (!section || !box) return;
+  section.hidden = !importantItems.length;
+  if (!importantItems.length) { box.innerHTML = ""; return; }
+  box.innerHTML = importantItems.map((it) => {
+    const ar = isArShown(it, impLang[it.id]);
+    const toggle = "";
+    return `<article class="card important-card" data-imp-id="${esc(it.id)}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, impLang[it.id]))}">
+      <div class="meta"><span class="badge important">⭐ خبر مهم</span>
+      <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
+      </div>
+      ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
+      <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, impLang[it.id]))}</h3>
+      <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, impLang[it.id]))}</p>
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-imp-listen="${esc(it.id)}" type="button">🔊 استمع للخبر</button>${toggle}</div></article>`;
+  }).join("");
+  const byId = (id) => importantItems.find((x) => x.id === id);
+  $$("#important-list .card").forEach((c) => {
+    const open = () => openReader(byId(c.dataset.impId));
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+  $$("#important-list [data-imp-listen]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const it = byId(b.dataset.impListen);
+      speakItem(it, impLang[it.id], b);
+    });
+  });
+}
+
+// ---------- Owner editor ----------
+let impDrafts = null;      // raw draft items (may carry imageData)
+let impEditingId = null;
+let impImageData = "";     // data URL of the picked photo, resized
+
+function impStatus(msg) { const el = $("#imp-status"); if (el) el.textContent = msg; }
+function loadImpDrafts() {
+  if (impDrafts) return impDrafts;
+  try { impDrafts = JSON.parse(localStorage.getItem(IMP_DRAFT_KEY) || "null"); } catch (e) { impDrafts = null; }
+  if (!Array.isArray(impDrafts)) {
+    impDrafts = importantItems.map((it) => ({
+      id: it.id, titleFr: it.title, titleAr: it.titleAr, bodyFr: it.body,
+      bodyAr: it.bodyAr, source: it.source, sourceUrl: it.url,
+      image: it.image, publishedAt: it.publishedAt, order: it.order,
+    }));
+  }
+  return impDrafts;
+}
+function saveImpDrafts() {
+  try { localStorage.setItem(IMP_DRAFT_KEY, JSON.stringify(impDrafts)); }
+  catch (e) { impStatus("⚠️ ذاكرة الهاتف ممتلئة، لم تُحفظ المسودة. انشر أو احذف صوراً قديمة."); }
+}
+function renderImpList() {
+  const box = $("#imp-list");
+  if (!box) return;
+  const drafts = loadImpDrafts();
+  if (!drafts.length) {
+    box.innerHTML = '<p class="muted small">لا أخبار مهمة بعد. أضف أول خبر من الخانات أعلاه.</p>';
+    return;
+  }
+  box.innerHTML = drafts.map((d, i) => `
+    <div class="imp-item">
+      ${d.imageData || d.image ? `<img src="${esc(d.imageData || d.image)}" alt="">` : ""}
+      <span class="imp-item-title" dir="auto">${esc(d.titleAr || d.titleFr || "بدون عنوان")}</span>
+      <button type="button" data-imp-up="${i}" aria-label="رفع">⬆️</button>
+      <button type="button" data-imp-down="${i}" aria-label="خفض">⬇️</button>
+      <button type="button" data-imp-edit="${i}" aria-label="تعديل">✏️</button>
+      <button type="button" data-imp-del="${i}" aria-label="حذف">🗑️</button>
+    </div>`).join("");
+  const move = (i, dir) => {
+    const j = i + dir;
+    if (j < 0 || j >= drafts.length) return;
+    [drafts[i], drafts[j]] = [drafts[j], drafts[i]];
+    drafts.forEach((d, k) => { d.order = k; });
+    saveImpDrafts(); renderImpList();
+  };
+  $$("#imp-list [data-imp-up]").forEach((b) => b.addEventListener("click", () => move(Number(b.dataset.impUp), -1)));
+  $$("#imp-list [data-imp-down]").forEach((b) => b.addEventListener("click", () => move(Number(b.dataset.impDown), 1)));
+  $$("#imp-list [data-imp-del]").forEach((b) => b.addEventListener("click", () => {
+    drafts.splice(Number(b.dataset.impDel), 1);
+    drafts.forEach((d, k) => { d.order = k; });
+    saveImpDrafts(); renderImpList();
+    impStatus("حُذف الخبر من القائمة. اضغط «انشر» ليختفي من الموقع.");
+  }));
+  $$("#imp-list [data-imp-edit]").forEach((b) => b.addEventListener("click", () => {
+    const d = drafts[Number(b.dataset.impEdit)];
+    impEditingId = d.id;
+    $("#imp-title-ar").value = d.titleAr || "";
+    $("#imp-body-ar").value = d.bodyAr || "";
+    $("#imp-source").value = d.source || "";
+    $("#imp-source-url").value = d.sourceUrl || "";
+    impImageData = d.imageData || "";
+    const prev = $("#imp-preview");
+    if (d.imageData || d.image) { prev.src = d.imageData || d.image; prev.hidden = false; }
+    else prev.hidden = true;
+    $("#imp-add").textContent = "💾 حفظ تعديل الخبر";
+    impStatus("أنت تعدّل خبراً موجوداً. عدّل ثم اضغط «حفظ تعديل الخبر».");
+    $("#important-editor").scrollIntoView({ behavior: "smooth" });
+  }));
+}
+function clearImpForm() {
+  ["imp-title-ar", "imp-body-ar", "imp-source", "imp-source-url", "imp-image"]
+    .forEach((id) => { $("#" + id).value = ""; });
+  impImageData = ""; impEditingId = null;
+  $("#imp-preview").hidden = true;
+  $("#imp-add").textContent = "➕ أضف الخبر إلى القائمة";
+}
+function resizeImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+async function ghPutFile(token, path, base64Content, message) {
+  const api = `https://api.github.com/repos/${IMP_REPO}/contents/${path}`;
+  const headers = { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" };
+  let sha = null;
+  const head = await fetch(api + "?ref=main", { headers });
+  if (head.ok) sha = (await head.json()).sha;
+  else if (head.status !== 404) throw new Error("github-" + head.status);
+  const res = await fetch(api, {
+    method: "PUT", headers,
+    body: JSON.stringify({ message, content: base64Content, branch: "main", ...(sha ? { sha } : {}) }),
+  });
+  if (!res.ok) throw new Error("github-" + res.status);
+  return res.json();
+}
+function impPublishedJson(drafts) {
+  return JSON.stringify({
+    items: drafts.map((d, i) => ({
+      id: d.id, titleAr: d.titleAr || "", titleFr: d.titleFr || "",
+      bodyAr: d.bodyAr || "", bodyFr: d.bodyFr || "",
+      image: d.image || "", source: d.source || "علي_جدو | Ali_jeedo",
+      sourceUrl: d.sourceUrl || "", publishedAt: d.publishedAt || new Date().toISOString(),
+      order: i,
+    })),
+  }, null, 2);
+}
+async function publishImportant() {
+  const btn = $("#imp-publish");
+  const token = $("#imp-token").value.trim();
+  const drafts = loadImpDrafts();
+  if (!token) { impStatus("⚠️ الصق مفتاح النشر أولاً. إن لم يكن عندك مفتاح، افتح «كيف أنشئ مفتاح النشر؟» أعلاه."); return; }
+  localStorage.setItem(IMP_TOKEN_KEY, token);
+  btn.disabled = true;
+  try {
+    for (const d of drafts) {
+      if (d.imageData) {
+        impStatus("⏳ جارٍ رفع صورة: " + (d.titleAr || d.titleFr || "خبر مهم") + " …");
+        const path = `site/assets/important/${d.id}.jpg`;
+        await ghPutFile(token, path, d.imageData.split(",")[1], "Add important news image " + d.id);
+        d.image = `assets/important/${d.id}.jpg`;
+        delete d.imageData;
+      }
+    }
+    impStatus("⏳ جارٍ نشر الأخبار المهمة على موقعك …");
+    await ghPutFile(token, "site/important.json", utf8ToBase64(impPublishedJson(drafts)),
+      "Update important news");
+    saveImpDrafts(); renderImpList();
+    importantItems = sortImportant(drafts.map(normalizeImportant));
+    renderImportant();
+    impStatus("✅ نُشرت أخبارك المهمة بنجاح! ستظهر على موقعك خلال دقائق بعد اكتمال النشر.");
+  } catch (e) {
+    const code = String(e.message || e);
+    impStatus(code.includes("401") || code.includes("403")
+      ? "❌ المفتاح غير صحيح أو لا يملك صلاحية الكتابة في مستودعك. تحقق من المفتاح، أو استخدم «تنزيل ملفات النشر»."
+      : "❌ تعذّر النشر (" + code + "). تحقق من اتصالك، أو استخدم «تنزيل ملفات النشر» وارفعها يدوياً.");
+  } finally {
+    btn.disabled = false;
+  }
+}
+function downloadFile(name, href) {
+  const a = document.createElement("a");
+  a.href = href; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadImportantFiles() {
+  const drafts = loadImpDrafts();
+  drafts.forEach((d) => {
+    if (d.imageData) {
+      d.image = `assets/important/${d.id}.jpg`;
+      downloadFile(d.id + ".jpg", d.imageData);
+    }
+  });
+  const blob = new Blob([impPublishedJson(drafts)], { type: "application/json" });
+  downloadFile("important.json", URL.createObjectURL(blob));
+  saveImpDrafts();
+  impStatus("⬇️ نُزّلت ملفات النشر: ارفع important.json إلى مجلد site، وكل صورة إلى مجلد site/assets/important في مستودعك.");
+}
+function initImportantEditor() {
+  if (!$("#important-editor")) return;
+  const tokenInput = $("#imp-token");
+  tokenInput.value = localStorage.getItem(IMP_TOKEN_KEY) || "";
+  tokenInput.addEventListener("change", () =>
+    localStorage.setItem(IMP_TOKEN_KEY, tokenInput.value.trim()));
+  renderImpList();
+
+  $("#imp-image").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      impImageData = await resizeImageFile(file);
+      const prev = $("#imp-preview");
+      prev.src = impImageData; prev.hidden = false;
+      impStatus("📷 أُضيفت الصورة. أكمل الخبر ثم اضغط «أضف الخبر إلى القائمة».");
+    } catch (err) {
+      impStatus("❌ تعذّرت قراءة هذه الصورة. جرّب صورة أخرى.");
+    }
+  });
+  $("#imp-add").addEventListener("click", () => {
+    const item = {
+      id: impEditingId || ("imp-" + Date.now().toString(36)),
+      titleFr: $("#imp-title-ar").value.trim(),
+      bodyFr: $("#imp-body-ar").value.trim(),
+      titleAr: $("#imp-title-ar").value.trim(),
+      bodyAr: $("#imp-body-ar").value.trim(),
+      source: $("#imp-source").value.trim() || "علي_جدو | Ali_jeedo",
+      sourceUrl: $("#imp-source-url").value.trim(),
+      publishedAt: new Date().toISOString(),
+    };
+    if (!item.titleAr && !item.titleFr) { impStatus("⚠️ اكتب عنوان الخبر أولاً."); return; }
+    const drafts = loadImpDrafts();
+    const existing = drafts.find((d) => d.id === item.id);
+    if (existing) {
+      Object.assign(existing, item);
+      if (impImageData) existing.imageData = impImageData;
+      impStatus("💾 حُفظ تعديل الخبر. اضغط «انشر» ليظهر التعديل على موقعك.");
+    } else {
+      if (impImageData) item.imageData = impImageData;
+      drafts.unshift(item);
+      impStatus("➕ أُضيف الخبر إلى قائمتك. رتّبه إن أردت، ثم اضغط «انشر الأخبار المهمة الآن».");
+    }
+    drafts.forEach((d, k) => { d.order = k; });
+    saveImpDrafts(); renderImpList(); clearImpForm();
+  });
+  $("#imp-clear").addEventListener("click", clearImpForm);
+  $("#imp-publish").addEventListener("click", publishImportant);
+  $("#imp-download").addEventListener("click", downloadImportantFiles);
+}
