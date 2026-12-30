@@ -1116,6 +1116,7 @@ function loadOneSignal() {
   if (!ONESIGNAL_APP_ID) return Promise.resolve(null);
   if (oneSignalReady) return oneSignalReady;
   oneSignalReady = new Promise((resolve) => {
+    const timer = setTimeout(() => { oneSignalReady = null; resolve(null); }, 20000);
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async (OneSignal) => {
       try {
@@ -1134,13 +1135,14 @@ function loadOneSignal() {
             message: "تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱",
           },
         });
+        clearTimeout(timer);
         resolve(OneSignal);
-      } catch (e) { resolve(null); }
+      } catch (e) { clearTimeout(timer); oneSignalReady = null; resolve(null); }
     });
     const s = document.createElement("script");
     s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
     s.defer = true;
-    s.onerror = () => resolve(null);
+    s.onerror = () => { clearTimeout(timer); oneSignalReady = null; resolve(null); };
     document.head.appendChild(s);
   });
   return oneSignalReady;
@@ -1216,7 +1218,8 @@ function initNotifications() {
     enableBtn.disabled = true;
     notifStatus("جارٍ تفعيل الإشعارات… اضغط «السماح» إذا ظهر لك طلب الإذن.");
     try {
-      const OneSignal = await loadOneSignal();
+      let OneSignal = await loadOneSignal();
+      if (!OneSignal) OneSignal = await loadOneSignal();
       if (!OneSignal) throw new Error("sdk");
       const granted = await OneSignal.Notifications.requestPermission();
       if (!granted) {
@@ -1230,7 +1233,7 @@ function initNotifications() {
       if (disableBtn) disableBtn.hidden = false;
       notifStatus("✅ تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
     } catch (e) {
-      notifStatus("تعذّر تفعيل الإشعارات الآن. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.");
+      notifStatus("تعذّر تفعيل الإشعارات الآن. أغلق المنصة وافتحها من أيقونتها على الشاشة الرئيسية، وتأكد من اتصالك بالإنترنت، ثم اضغط «فعّل الإشعارات» مرة أخرى.");
     } finally {
       enableBtn.disabled = false;
     }
@@ -1671,4 +1674,44 @@ function initNotifications() {
   newsObserver.observe(document.body, { childList: true, subtree: true });
   setTimeout(() => newsObserver.disconnect(), 30000);
   document.addEventListener("DOMContentLoaded", () => setTimeout(schedulePaint, 1200));
+})();
+
+// ===== Reader back: floating button + edge swipe (owner 2026-12-30) =====
+// Reading to the end of a story should not force scrolling back up.
+(function () {
+  const backBtn = document.querySelector("#reader-back");
+  if (!backBtn) return;
+  const fab = document.createElement("button");
+  fab.type = "button";
+  fab.id = "reader-fab";
+  fab.textContent = "→ عودة إلى الأخبار";
+  fab.hidden = true;
+  document.body.appendChild(fab);
+  fab.addEventListener("click", () => backBtn.click());
+  const readerView = document.querySelector("#view-reader");
+  const syncFab = () => {
+    fab.hidden = !(readerView && readerView.classList.contains("active"));
+  };
+  new MutationObserver(syncFab).observe(readerView, { attributes: true, attributeFilter: ["class"] });
+  syncFab();
+  // Swipe back from the edge that matches the reader's own phone:
+  // right-to-left phones (Arabic) swipe in from the right edge,
+  // left-to-right phones from the left edge, like native apps.
+  const rtlPhone = /^(ar|fa|ur|he|ps|sd|ug|yi)/i.test(navigator.language || "") ||
+    document.documentElement.dir === "rtl";
+  let startX = null, startY = null;
+  document.addEventListener("touchstart", (e) => {
+    if (fab.hidden || !e.touches.length) { startX = null; return; }
+    const t = e.touches[0];
+    const atEdge = rtlPhone ? t.clientX > window.innerWidth - 28 : t.clientX < 28;
+    if (atEdge) { startX = t.clientX; startY = t.clientY; }
+    else startX = null;
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (startX === null || fab.hidden || !e.changedTouches.length) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX, dy = Math.abs(t.clientY - startY);
+    if (dy < 70 && (rtlPhone ? dx < -70 : dx > 70)) backBtn.click();
+    startX = null;
+  }, { passive: true });
 })();

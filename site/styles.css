@@ -258,3 +258,6 @@ body.dark .notif-iphone{background:#3a2f10;color:#ffe9a8}
 .daily-prayer{font-size:.86rem;font-weight:700;text-align:center}
 .daily-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:7px}
 .daily-chip{background:rgba(252,209,22,.14);border:1px solid var(--gold);color:#fcd116;border-radius:999px;padding:3px 11px;font-size:.82rem;font-weight:800}
+
+/* Floating reader back button, always reachable (owner 2026-12-30) */
+#reader-fab{position:fixed;inset-inline-start:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:var(--dark);color:#fff;border:1.5px solid var(--gold);border-radius:999px;padding:10px 18px;font:inherit;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}
