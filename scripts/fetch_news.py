@@ -29,6 +29,22 @@ SOURCES = [
     {"name": "Bamada.net", "url": "https://bamada.net/feed", "kind": "malian"},
 ]
 
+# Private Malian newspapers (owner request 2026-12-30). NOT official:
+# their items go to a "pressItems" list for the site section
+# («📰 صحف مالية») AND into the main "items" list, so they appear on
+# the home page mixed in by date — always with kind "press", which the
+# site badges «صحيفة خاصة – ليست رسمية» on the card and in the reader.
+# They are never counted or labelled as official.
+# Feeds verified live 2026-12-30. Note: the domain printed on
+# L'Indépendant's cover (lindependant-mali.net) now redirects to an
+# unrelated site, so the paper's current site lindependant.ml is used.
+PRESS_SOURCES = [
+    {"name": "L'Indépendant", "url": "https://lindependant.ml/flux/articles.rss", "kind": "press"},
+    {"name": "Nouvel Horizon", "url": "https://nouvelhorizonmalinews.com/feed/", "kind": "press"},
+    {"name": "Le Soir de Bamako", "url": "https://lesoirdebamako.com/feed/", "kind": "press"},
+]
+PRESS_PER_SOURCE = 12
+
 CATEGORY_KEYWORDS = {
     "sport": ["football", "sport", "aigles", "coupe", "championnat", "stade", "cyclisme",
               "basket", "athlétisme", "رياضة", "كرة", "منتخب"],
@@ -156,7 +172,7 @@ def load_previous_translations(out_path):
     except Exception:
         return {}
     reuse = {}
-    for it in previous.get("items", []):
+    for it in previous.get("items", []) + previous.get("pressItems", []):
         if it.get("titleAr") or it.get("bodyAr"):
             reuse[_url_key(it.get("url"))] = it
     return reuse
@@ -286,25 +302,51 @@ def main():
     all_items.sort(key=lambda x: x["publishedAt"] or "", reverse=True)
     all_items = all_items[:90]
 
+    # Private press: fetched separately, capped per paper, kind="press".
+    press_items, press_seen = [], set()
+    for source in PRESS_SOURCES:
+        try:
+            items = fetch(source)
+            report.append(f"OK   [press] {source['name']}: {len(items)} items")
+        except Exception as e:  # a dead press feed must not kill the update
+            report.append(f"FAIL [press] {source['name']}: {type(e).__name__} {e}")
+            continue
+        items.sort(key=lambda x: x["publishedAt"] or "", reverse=True)
+        for it in items[:PRESS_PER_SOURCE]:
+            key = it["url"].split("?")[0].rstrip("/").lower()
+            if key in press_seen or key in seen:
+                continue
+            press_seen.add(key)
+            press_items.append(it)
+    press_items.sort(key=lambda x: x["publishedAt"] or "", reverse=True)
+
     if not all_items:
         print("\n".join(report))
         print("No items fetched — keeping existing news.json untouched.", file=sys.stderr)
         return 1
 
+    # Home feed: press mixed in chronologically (badged in the UI via
+    # sourceKind="press"); the 90-item cap above applies to non-press
+    # items only, so press never pushes official/Malian news out.
+    home_items = sorted(all_items + press_items,
+                        key=lambda x: x["publishedAt"] or "", reverse=True)
+
     reuse = load_previous_translations(out_path)
     translator = Translator()
-    translated, reused, missing = add_translations(all_items, reuse, translator)
+    translated, reused, missing = add_translations(home_items, reuse, translator)
     report.append(
         f"AR   titles translated now: {translated}, reused: {reused}, "
         f"without Arabic title: {missing} (requests: {translator.requests})")
 
     payload = {
         "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "items": all_items,
+        "items": home_items,
+        "pressItems": press_items,
     }
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(report))
-    print(f"Wrote {len(all_items)} items to {out_path}")
+    print(f"Wrote {len(home_items)} home items (incl. {len(press_items)} badged press) "
+          f"+ {len(press_items)} press-tab items to {out_path}")
     return 0
 
 
