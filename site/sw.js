@@ -1,4 +1,4 @@
-const CACHE = "ali-jeedo-v3";
+const CACHE = "ali-jeedo-v4-20261230";
 const SHELL = [
   ".", "index.html", "styles.css", "app.js", "manifest.webmanifest",
   "assets/icon-192.png", "assets/icon-512.png", "assets/frame.jpg", "assets/owner.jpg"

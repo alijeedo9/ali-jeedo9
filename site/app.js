@@ -157,7 +157,7 @@ async function translateItem(it, btn) {
 
 function likedIds(){ try{return JSON.parse(localStorage.getItem("ali-jeedo-likes")||"[]")}catch(e){return[]} }
 function likeBtn(id){ const on=likedIds().includes(id); return `<button class="card-listen" data-like="${esc(id)}" type="button">${on?"❤️ أعجبني":"🤍 إعجاب"}</button>`; }
-function shareBtn(id){ return `<button class="card-listen" data-share="${esc(id)}" type="button">↗️ مشاركة</button>`; }
+function shareBtn(id){ return `<button class="card-listen" data-share="${esc(id)}" type="button">🖼️ شارك الخبر كصورة</button>`; }
 function bindLikeShare(scope, find){
   $$(scope+" [data-like]").forEach((b)=>b.addEventListener("click",(e)=>{e.stopPropagation();
     let l=likedIds(); const id=b.dataset.like;
@@ -166,6 +166,10 @@ function bindLikeShare(scope, find){
     b.textContent=l.includes(id)?"❤️ أعجبني":"🤍 إعجاب";}));
   $$(scope+" [data-share]").forEach((b)=>b.addEventListener("click",async(e)=>{e.stopPropagation();
     const it=find(b.dataset.share); if(!it)return;
+    // One merged button (owner 2026-12-30): share the story as a framed
+    // Ali_jeedo image; plain share below is only the fallback.
+    if(window.__shareFramedImage){ const old=b.textContent; b.textContent="⏳ جارٍ تجهيز الصورة…";
+      try{ await window.__shareFramedImage(it); b.textContent=old; return; }catch(err){ b.textContent=old; } }
     const title=displayTitle(it,null)||"أخبار مالي";
     const url="https://alijeedo9.github.io/ali-jeedo9/";
     const text=title+"\nعلي_جدو | Ali_jeedo – أخبار مالي";
@@ -622,7 +626,25 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js?v=4").then((reg) => {
+      // Owner rule 2026-12-30: every renewal must reach everyone, even
+      // readers who installed the platform on their home screen. Check
+      // for a new version on every open and every 15 minutes.
+      reg.update();
+      setInterval(() => reg.update(), 15 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) reg.update();
+      });
+      reg.addEventListener("updatefound", () => {
+        const nw = reg.installing;
+        if (nw) nw.addEventListener("statechange", () => {
+          if (nw.state === "activated" && !sessionStorage.getItem("aj-reloaded")) {
+            sessionStorage.setItem("aj-reloaded", "1");
+            location.reload();
+          }
+        });
+      });
+    }).catch(() => {});
   }
 }
 document.addEventListener("DOMContentLoaded", init);
@@ -1560,6 +1582,7 @@ function initNotifications() {
       a.href = URL.createObjectURL(blob); a.download = "ali-jeedo-news.png"; a.click();
     }
   }
+  window.__shareFramedImage = shareAsImage;
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-share-img]");
     if (!b) return;
@@ -1585,8 +1608,7 @@ function initNotifications() {
         if (!it) return;
         card.dataset.extraBtns = "1";
         const id = it.id || it.url;
-        foot.insertAdjacentHTML("beforeend",
-          saveBtn(id) + `<button class="card-listen" data-share-img="${escH(id)}" type="button">🖼️ شارك كصورة</button>`);
+        foot.insertAdjacentHTML("beforeend", saveBtn(id));
       });
   });
   observer.observe(document.body, { childList: true, subtree: true });
