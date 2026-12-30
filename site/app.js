@@ -168,8 +168,26 @@ function bindLikeShare(scope, find){
     const it=find(b.dataset.share); if(!it)return;
     const title=displayTitle(it,null)||"أخبار مالي";
     const url="https://alijeedo9.github.io/ali-jeedo9/";
-    const text=title+"\nعلي_جدو | Ali_jeedo – أخبار مالي\n"+url;
-    if(navigator.share){ try{await navigator.share({title,text,url})}catch(err){} }
+    const text=title+"\nعلي_جدو | Ali_jeedo – أخبار مالي";
+    // Share WITH the story photo attached, so the big picture shows in
+    // WhatsApp/Snapchat/etc. (owner report 2026-12-30). Falls back to a
+    // plain link share when the photo cannot be fetched or attached.
+    let shared=false;
+    if(navigator.share && it.image){
+      try{
+        const res=await fetch(it.image);
+        if(res.ok){
+          const blob=await res.blob();
+          const ext=(blob.type.split("/")[1]||"jpg").replace("jpeg","jpg");
+          const file=new File([blob],"ali-jeedo-news."+ext,{type:blob.type||"image/jpeg"});
+          if(navigator.canShare && navigator.canShare({files:[file]})){
+            await navigator.share({title,text:text+"\n"+url,files:[file]});
+            shared=true;
+          }
+        }
+      }catch(err){ if(err && err.name==="AbortError") shared=true; }
+    }
+    if(!shared && navigator.share){ try{await navigator.share({title,text,url})}catch(err){} }
     else { try{await navigator.clipboard.writeText(text); b.textContent="✅ نُسخ الرابط";}catch(err){} }
   }));
 }
@@ -194,29 +212,88 @@ function stopSpeech() {
   const rb = $("#reader-listen");
   if (rb) { rb.textContent = "🔊 استمع للخبر"; rb.classList.remove("speaking"); }
 }
+let speechRate = 0.95;  // shared voice speed for all stories (cards + reader)
+const SPEECH_RATES = [0.75, 0.95, 1.25, 1.5];
+const SPEECH_LABELS = ["🐢 بطيء", "🔊 عادي", "⏩ سريع", "🚀 أسرع"];
+function speedBtn() {
+  const i = SPEECH_RATES.indexOf(speechRate);
+  return `<button class="card-listen" data-speed type="button">${i === 1 ? "⏩ سرعة الصوت" : SPEECH_LABELS[i] + " ×" + SPEECH_RATES[i]}</button>`;
+}
+function bindSpeed(scope) {
+  $$ (scope + " [data-speed]").forEach((b) => b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const i = (SPEECH_RATES.indexOf(speechRate) + 1) % SPEECH_RATES.length;
+    speechRate = SPEECH_RATES[i];
+    $$("[data-speed]").forEach((x) => {
+      x.textContent = i === 1 ? "⏩ سرعة الصوت" : SPEECH_LABELS[i] + " ×" + SPEECH_RATES[i];
+    });
+  }));
+}
 function speakItem(it, override, btn, rate) {
   if (!("speechSynthesis" in window)) { btn.textContent = "الصوت غير مدعوم في هذا المتصفح"; return; }
   const speakKey = it.id || items.indexOf(it);
   if (speakingIdx === speakKey && speechSynthesis.speaking) { stopSpeech(); return; }
   stopSpeech();
   const ar = isArShown(it, override);
-  const text = displayTitle(it, override) + ". " + displayBody(it, override);
-  const chunks = text.match(/[^.!?…؟]+[.!?…؟]?/g) || [text];
-  const voices = speechSynthesis.getVoices();
-  const voice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(ar ? "ar" : "fr"));
+  // Clean the text for the ear: drop links/emojis/brackets, space out
+  // numbers and punctuation so the voice pronounces clearly.
+  const clean = (t) => String(t || "")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, " ")
+    .replace(/\(([^)]{0,40})\)/g, "، $1، ")
+    .replace(/\s*[-–—]\s*/g, "، ")
+    .replace(/\s+/g, " ").trim();
+  const text = clean(displayTitle(it, override)) + ". " + clean(displayBody(it, override));
+  const chunks = (text.match(/[^.!?…؟]+[.!?…؟]?/g) || [text])
+    .map((c) => c.trim()).filter((c) => c.length > 1);
+  // Pick the BEST voice the reader's phone offers (owner: high quality).
+  // Prefer enhanced/premium/neural voices, then the right dialect.
+  const pickVoice = () => {
+    const voices = speechSynthesis.getVoices().filter((v) =>
+      v.lang && v.lang.toLowerCase().startsWith(ar ? "ar" : "fr"));
+    if (!voices.length) return null;
+    const score = (v) => {
+      const n = (v.name + " " + v.lang).toLowerCase();
+      let sc = 0;
+      if (/premium|enhanced|neural|natural|wavenet/.test(n)) sc += 50;
+      if (ar && /ar[-_](sa|001|eg)/.test(n)) sc += 10;
+      if (!ar && /fr[-_]fr/.test(n)) sc += 10;
+      if (v.localService) sc += 5;
+      if (v.default) sc += 2;
+      return sc;
+    };
+    return voices.sort((a, b) => score(b) - score(a))[0];
+  };
+  let voice = pickVoice();
   speakingIdx = speakKey;
   btn.textContent = "⏹ إيقاف الصوت"; btn.classList.add("speaking");
-  chunks.forEach((chunk, i) => {
-    const u = new SpeechSynthesisUtterance(chunk.trim());
-    u.lang = ar ? "ar-SA" : "fr-FR";
-    if (voice) u.voice = voice;
-    u.rate = rate || 0.95;
-    if (i === chunks.length - 1) u.onend = stopSpeech;
-    u.onerror = stopSpeech;
-    speechSynthesis.speak(u);
-  });
+  const speakAll = () => {
+    chunks.forEach((chunk, i) => {
+      const u = new SpeechSynthesisUtterance(chunk);
+      u.lang = ar ? "ar-SA" : "fr-FR";
+      if (voice) u.voice = voice;
+      u.rate = rate || speechRate;
+      u.pitch = 1;
+      u.volume = 1;
+      if (i === chunks.length - 1) u.onend = stopSpeech;
+      u.onerror = stopSpeech;
+      speechSynthesis.speak(u);
+    });
+  };
+  // Voices sometimes load late on iPhone; wait briefly for the good one.
+  if (!voice && speechSynthesis.getVoices().length === 0) {
+    let done = false;
+    const go = () => { if (done) return; done = true; voice = pickVoice(); speakAll(); };
+    speechSynthesis.onvoiceschanged = go;
+    setTimeout(go, 600);
+  } else {
+    speakAll();
+  }
 }
-if ("speechSynthesis" in window) speechSynthesis.getVoices();
+if ("speechSynthesis" in window) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
 
 function renderNews() {
   const list = visibleItems();
@@ -235,7 +312,7 @@ function renderNews() {
       ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, cardLang[idx]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, cardLang[idx]))}</p>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id||it.url)}${shareBtn(it.id||it.url)}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${speedBtn()}${toggle}${likeBtn(it.id||it.url)}${shareBtn(it.id||it.url)}</div></article>`;
   }).join("");
   $$("#news-list .card").forEach((c) => {
     const open = () => openReader(items[Number(c.dataset.idx)], false, "home");
@@ -258,6 +335,7 @@ function renderNews() {
       renderNews();
     });
   });
+  bindSpeed("#news-list");
   bindLikeShare("#news-list", (id) => items.find((x) => (x.id || x.url) === id));
 }
 
@@ -278,7 +356,7 @@ function renderPress() {
       ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, pressLang[idx]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, pressLang[idx]))}</p>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-press-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-press-listen="${idx}" type="button">🔊 استمع للخبر</button>${speedBtn()}${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
   }).join("");
   $$("#press-list .card").forEach((c) => {
     const open = () => openReader(pressItems[Number(c.dataset.pressIdx)], false, "press");
@@ -301,6 +379,7 @@ function renderPress() {
       renderPress();
     });
   });
+  bindSpeed("#press-list");
   bindLikeShare("#press-list", (id) => pressItems.find((x) => (x.id || x.url) === id));
 }
 
@@ -322,7 +401,7 @@ function renderAes() {
       ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
       <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, aesLang[idx]))}</h3>
       <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, aesLang[idx]))}</p>
-      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-aes-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-aes-listen="${idx}" type="button">🔊 استمع للخبر</button>${speedBtn()}${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
   }).join("");
   $$("#aes-list .card").forEach((c) => {
     const open = () => openReader(aesItems[Number(c.dataset.aesIdx)], false, "aes");
@@ -345,6 +424,7 @@ function renderAes() {
       renderAes();
     });
   });
+  bindSpeed("#aes-list");
   bindLikeShare("#aes-list", (id) => aesItems.find((x) => (x.id || x.url) === id));
 }
 
@@ -403,6 +483,7 @@ function openReader(it, keepLang, returnView) {
          <button type="button" data-lang="fr" class="${ar ? "" : "active"}">🇫🇷 الأصل</button>` : ""}
       ${!it.bodyAr ? `<button type="button" id="reader-translate">🌐 ترجم إلى العربية</button>` : ""}
       <button type="button" id="reader-listen">🔊 استمع للخبر</button>
+      <button type="button" data-speed>${SPEECH_RATES.indexOf(speechRate) === 1 ? "⏩ سرعة الصوت" : SPEECH_LABELS[SPEECH_RATES.indexOf(speechRate)] + " ×" + speechRate}</button>
     </div>`;
   $("#reader-body").innerHTML = `
     <div class="meta"><span class="badge ${esc(it.sourceKind)}">${esc(it.badgeLabel || KIND_LABEL[it.sourceKind] || "")}</span>
@@ -423,6 +504,7 @@ function openReader(it, keepLang, returnView) {
   });
   const listenBtn = $("#reader-listen");
   if (listenBtn) listenBtn.addEventListener("click", () => speakItem(it, readerLang, listenBtn));
+  bindSpeed("#reader-body");
   const trBtn = $("#reader-translate");
   if (trBtn) trBtn.addEventListener("click", () => translateItem(it, trBtn));
   showView("reader");
@@ -1300,4 +1382,250 @@ function initNotifications() {
   }, { passive: true });
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
+})();
+
+// ===== Seven reader features (owner-approved 2026-12-30) =====
+// 1 most-read today · 2 save for later · 3 share as framed image ·
+// 4 breaking badge · 5 auto night mode · 6 gold/currency/prayer card ·
+// 7 "updated X minutes ago" counter. Additive only.
+(function () {
+  const $q = (s) => document.querySelector(s);
+  const escH = (t) => String(t || "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const allStories = () => [...items, ...pressItems, ...aesItems];
+  const findStory = (id) => allStories().find((x) => (x.id || x.url) === id);
+
+  // ---- 7) updated-ago counter (refreshes every minute) ----
+  let generatedAt = null;
+  function agoText(iso) {
+    const mins = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
+    if (mins < 1) return "الآن";
+    if (mins < 60) return "قبل " + mins + (mins === 1 ? " دقيقة" : " دقيقة");
+    const h = Math.round(mins / 60);
+    return "قبل " + h + (h === 1 ? " ساعة" : " ساعات");
+  }
+  function paintUpdated() {
+    const el = $q("#updated");
+    if (!el || !generatedAt) return;
+    el.textContent = "🕐 آخر تحديث للأخبار: " + agoText(generatedAt) +
+      " · " + items.length + " خبراً · تتحدث كل ساعة";
+  }
+  setInterval(paintUpdated, 60000);
+
+  // ---- 2) save for later (on the reader's phone) ----
+  const savedIds = () => { try { return JSON.parse(localStorage.getItem("ali-jeedo-saved") || "[]"); } catch (e) { return []; } };
+  function saveBtn(id) {
+    const on = savedIds().includes(id);
+    return `<button class="card-listen" data-save="${escH(id)}" type="button">${on ? "🔖 محفوظ" : "🔖 احفظ"}</button>`;
+  }
+  function paintSaved() {
+    const box = $q("#saved-box");
+    if (!box) return;
+    const saved = savedIds().map(findStory).filter(Boolean);
+    if (!saved.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = "<h3>🔖 محفوظاتي</h3>" + saved.map((it) =>
+      `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><span>${escH(displayTitle(it, null))}</span><small>${escH(it.source || "")}</small></button>`).join("");
+    bindOpen(box);
+  }
+  function bindOpen(box) {
+    box.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => {
+      const it = findStory(b.dataset.open);
+      if (it) openReader(it, false, "home");
+    }));
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-save]");
+    if (!b) return;
+    e.stopPropagation();
+    let l = savedIds();
+    l = l.includes(b.dataset.save) ? l.filter((x) => x !== b.dataset.save) : [...l, b.dataset.save];
+    localStorage.setItem("ali-jeedo-saved", JSON.stringify(l));
+    b.textContent = l.includes(b.dataset.save) ? "🔖 محفوظ" : "🔖 احفظ";
+    paintSaved();
+  });
+
+  // ---- 1) most read today (counts opens on this phone, honest label) ----
+  function bumpRead(id) {
+    try {
+      const key = "ali-jeedo-reads-" + new Date().toISOString().slice(0, 10);
+      const m = JSON.parse(localStorage.getItem(key) || "{}");
+      m[id] = (m[id] || 0) + 1;
+      localStorage.setItem(key, JSON.stringify(m));
+    } catch (e) {}
+  }
+  function paintMostRead() {
+    const box = $q("#mostread-box");
+    if (!box) return;
+    let m = {};
+    try { m = JSON.parse(localStorage.getItem("ali-jeedo-reads-" + new Date().toISOString().slice(0, 10)) || "{}"); } catch (e) {}
+    const ranked = Object.entries(m).sort((a, b) => b[1] - a[1])
+      .map(([id]) => findStory(id)).filter(Boolean).slice(0, 5);
+    const list = ranked.length ? ranked
+      : items.filter((i) => i.sourceKind === "official").slice(0, 5);
+    if (!list.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = "<h3>🔥 الأكثر قراءة اليوم</h3>" + list.map((it, i) =>
+      `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><b class="rank">${i + 1}</b><span>${escH(displayTitle(it, null))}</span></button>`).join("");
+    bindOpen(box);
+  }
+
+  // ---- 4) breaking: newest official story < 2h, pulsing red badge ----
+  function paintBreaking() {
+    const box = $q("#breaking-box");
+    if (!box) return;
+    const fresh = items.find((i) => i.sourceKind === "official" && i.publishedAt &&
+      (Date.now() - new Date(i.publishedAt)) < 2 * 3600 * 1000);
+    if (!fresh) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = `<button type="button" class="breaking-row" data-open="${escH(fresh.id || fresh.url)}">
+      <span class="breaking-badge">🔴 عاجل</span><span>${escH(displayTitle(fresh, null))}</span></button>`;
+    bindOpen(box);
+  }
+
+  // ---- 6) daily card: Bamako prayer times + gold + franc rate ----
+  async function paintDaily() {
+    const box = $q("#daily-box");
+    if (!box || box.dataset.done) return;
+    box.dataset.done = "1";
+    const parts = [];
+    try {
+      const r = await fetch("https://api.aladhan.com/v1/timingsByCity?city=Bamako&country=Mali&method=3");
+      const t = (await r.json()).data.timings;
+      parts.push(`🕌 صلاة باماكو: الفجر ${t.Fajr} · الظهر ${t.Dhuhr} · العصر ${t.Asr} · المغرب ${t.Maghrib} · العشاء ${t.Isha}`);
+    } catch (e) {}
+    try {
+      const g = await (await fetch("https://api.gold-api.com/price/XAU")).json();
+      if (g.price) parts.push(`🥇 الذهب: ${Math.round(g.price).toLocaleString("en")} دولار للأونصة`);
+    } catch (e) {}
+    try {
+      const fx = await (await fetch("https://open.er-api.com/v6/latest/USD")).json();
+      if (fx.rates && fx.rates.XOF) {
+        parts.push(`💵 الدولار = ${Math.round(fx.rates.XOF)} فرنك سيفا`);
+        if (fx.rates.SAR) parts.push(`🇸🇦 الريال السعودي = ${Math.round(fx.rates.XOF / fx.rates.SAR)} فرنك سيفا`);
+      }
+    } catch (e) {}
+    if (!parts.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = parts.map((p) => `<div class="daily-row">${escH(p)}</div>`).join("");
+  }
+
+  // ---- 3) share story as a framed image (owner's brand on every share) ----
+  async function shareAsImage(it) {
+    const W = 1080, H = 1350;
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const c = cv.getContext("2d");
+    c.fillStyle = "#042f1a"; c.fillRect(0, 0, W, H);
+    ["#0b6e3c", "#fcd116", "#ce1126"].forEach((col, i) => {
+      c.fillStyle = col; c.fillRect(i * W / 3, 0, W / 3, 16);
+    });
+    c.textAlign = "center"; c.fillStyle = "#fcd116";
+    c.font = "bold 54px 'Segoe UI', Tahoma, sans-serif";
+    c.fillText("علي_جدو | Ali_jeedo", W / 2, 105);
+    c.fillStyle = "#ffffff"; c.font = "34px 'Segoe UI', Tahoma, sans-serif";
+    c.fillText("أخبار مالي – كل أخبار مالي في مكان واحد", W / 2, 160);
+    let y = 205;
+    if (it.image) {
+      try {
+        const img = await new Promise((res, rej) => {
+          const im = new Image(); im.crossOrigin = "anonymous";
+          im.onload = () => res(im); im.onerror = rej; im.src = it.image;
+        });
+        const ih = 520, iw = W - 110;
+        const scale = Math.max(iw / img.width, ih / img.height);
+        c.save(); c.beginPath(); c.rect(55, y, iw, ih); c.clip();
+        c.drawImage(img, 55 + (iw - img.width * scale) / 2, y + (ih - img.height * scale) / 2,
+          img.width * scale, img.height * scale);
+        c.restore(); y += ih + 45;
+      } catch (e) { y += 30; }
+    }
+    c.fillStyle = "#ffffff"; c.font = "bold 52px 'Segoe UI', Tahoma, sans-serif";
+    const words = String(displayTitle(it, null) || "").split(/\s+/);
+    const lines = []; let line = "";
+    for (const w of words) {
+      if (c.measureText(line + " " + w).width > W - 140 && line) { lines.push(line); line = w; }
+      else line = (line + " " + w).trim();
+    }
+    if (line) lines.push(line);
+    lines.slice(0, 5).forEach((l) => { c.fillText(l, W / 2, y); y += 72; });
+    c.fillStyle = "#fcd116"; c.font = "32px 'Segoe UI', Tahoma, sans-serif";
+    c.fillText("alijeedo9.github.io/ali-jeedo9", W / 2, H - 60);
+    const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
+    const file = new File([blob], "ali-jeedo-news.png", { type: "image/png" });
+    const text = displayTitle(it, null) + "\nعلي_جدو | Ali_jeedo – أخبار مالي\nhttps://alijeedo9.github.io/ali-jeedo9/";
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], text });
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "ali-jeedo-news.png"; a.click();
+    }
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-share-img]");
+    if (!b) return;
+    e.stopPropagation();
+    const it = findStory(b.dataset.shareImg);
+    if (!it) return;
+    const old = b.textContent; b.textContent = "⏳ جارٍ تجهيز الصورة…";
+    try { await shareAsImage(it); } catch (err) {}
+    b.textContent = old;
+  });
+
+  // Add save + framed-share buttons to every card, and count reads.
+  const observer = new MutationObserver(() => {
+    document.querySelectorAll(".card[data-idx], .card[data-press-idx], .card[data-aes-idx]")
+      .forEach((card) => {
+        if (card.dataset.extraBtns) return;
+        const foot = card.querySelector(".card-foot");
+        if (!foot) return;
+        const list = card.dataset.idx !== undefined ? items
+          : card.dataset.pressIdx !== undefined ? pressItems : aesItems;
+        const idx = Number(card.dataset.idx ?? card.dataset.pressIdx ?? card.dataset.aesIdx);
+        const it = list[idx];
+        if (!it) return;
+        card.dataset.extraBtns = "1";
+        const id = it.id || it.url;
+        foot.insertAdjacentHTML("beforeend",
+          saveBtn(id) + `<button class="card-listen" data-share-img="${escH(id)}" type="button">🖼️ شارك كصورة</button>`);
+      });
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest(".card[data-idx], .card[data-press-idx], .card[data-aes-idx]");
+    if (!card || e.target.closest("button")) return;
+    const list = card.dataset.idx !== undefined ? items
+      : card.dataset.pressIdx !== undefined ? pressItems : aesItems;
+    const it = list[Number(card.dataset.idx ?? card.dataset.pressIdx ?? card.dataset.aesIdx)];
+    if (it) { bumpRead(it.id || it.url); setTimeout(paintMostRead, 400); }
+  });
+
+  // ---- 5) auto night mode (follows the phone) ----
+  function applyAutoDark() {
+    const auto = $q("#set-dark-auto");
+    if (settings.darkAuto) {
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.body.classList.toggle("dark", dark);
+      const manual = $q("#set-dark"); if (manual) manual.checked = dark;
+    }
+    if (auto) auto.checked = !!settings.darkAuto;
+  }
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyAutoDark);
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "set-dark-auto") {
+      settings.darkAuto = e.target.checked;
+      localStorage.setItem("ali-jeedo-settings", JSON.stringify(settings));
+      if (!settings.darkAuto) applySettings(); else applyAutoDark();
+    }
+  });
+
+  // Paint everything once news arrive (and after pull-to-refresh).
+  const paintAll = () => { paintUpdated(); paintBreaking(); paintMostRead(); paintSaved(); paintDaily(); applyAutoDark(); };
+  const newsObserver = new MutationObserver(() => {
+    if (items.length && !generatedAt) {
+      fetch("news.json", { cache: "no-cache" }).then((r) => r.json())
+        .then((d) => { generatedAt = d.generatedAt; paintAll(); }).catch(() => paintAll());
+    } else if (items.length) paintAll();
+  });
+  newsObserver.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("DOMContentLoaded", () => setTimeout(paintAll, 1200));
 })();

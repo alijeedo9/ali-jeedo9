@@ -14,17 +14,17 @@
 <meta property="og:title" content="علي_جدو | Ali_jeedo – أخبار مالي">
 <meta property="og:description" content="كل أخبار مالي في مكان واحد — أخبار رسمية ومالية موثوقة، ترجمة عربية، تحديث كل ساعة.">
 <meta property="og:url" content="https://alijeedo9.github.io/ali-jeedo9/">
-<meta property="og:image" content="https://alijeedo9.github.io/ali-jeedo9/assets/share.png">
+<meta property="og:image" content="https://alijeedo9.github.io/ali-jeedo9/assets/share.png?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="علي_جدو | Ali_jeedo – أخبار مالي">
 <meta name="twitter:description" content="كل أخبار مالي في مكان واحد — أخبار رسمية ومالية موثوقة، ترجمة عربية، تحديث كل ساعة.">
-<meta name="twitter:image" content="https://alijeedo9.github.io/ali-jeedo9/assets/share.png">
+<meta name="twitter:image" content="https://alijeedo9.github.io/ali-jeedo9/assets/share.png?v=2">
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -49,7 +49,7 @@
   <button data-view="mali">🇲🇱 اعرف مالي</button>
   <button data-view="official">🏛️ الصفحات الرسمية</button>
   <button data-view="press">📰 صحف مالية</button>
-  <button data-view="aes">🤝 التحالف وأفريقيا</button>
+  <button data-view="aes">🤝 دول الساحل AES وأفريقيا</button>
   <button data-view="support">💬 الدعم والتواصل</button>
   <button data-view="settings">⚙️ الإعدادات</button>
 </nav>
@@ -81,6 +81,10 @@
       </div>
     </div>
     <p class="updated" id="updated"></p>
+    <section id="breaking-box" class="breaking-box" hidden></section>
+    <section id="daily-box" class="daily-box" hidden></section>
+    <section id="mostread-box" class="mostread-box" hidden></section>
+    <section id="saved-box" class="saved-box" hidden></section>
     <div id="news-list" class="news-list"><p class="muted">جارٍ تحميل الأخبار…</p></div>
     <p class="muted small">المصادر الرسمية والمالية المعتمدة أولاً. الأخبار منسوبة لمصادرها مع رابط الأصل.</p>
   </section>
@@ -220,7 +224,7 @@
 
   <!-- AES ALLIES + AFRICA (official sources only) -->
   <section id="view-aes" class="view">
-    <h2>🤝 دول التحالف وأفريقيا</h2>
+    <h2>🤝 دول الساحل AES وأفريقيا</h2>
     <p class="muted">أهم أخبار بوركينا فاسو والنيجر، شريكتي مالي في تحالف دول الساحل، من <b>مصادر رسمية فقط</b>: الرئاسة والحكومة ووكالات الأنباء الرسمية. وأخبار أفريقيا عامة من بيانات <b>الاتحاد الأفريقي</b> الرسمية. باختصار، ومن أراد التفصيل يضغط الخبر.</p>
     <div class="press-links">
       <a href="https://www.facebook.com/Nigercnsp" target="_blank" rel="noopener"><span>🇳🇪 المجلس الوطني لحماية الوطن – النيجر<br><small>الصفحة الرسمية الموثقة · CNSP</small></span><span>↗</span></a>
@@ -228,7 +232,7 @@
       <a href="https://www.webtv.aes.ml" target="_blank" rel="noopener"><span>📺 تلفزيون تحالف دول الساحل – Tafouk TV<br><small>القناة الرسمية للتحالف · الموقع الرسمي</small></span><span>↗</span></a>
     </div>
     <h3>آخر الأخبار</h3>
-    <div id="aes-list" class="news-list"><p class="muted">جارٍ تحميل أخبار التحالف وأفريقيا…</p></div>
+    <div id="aes-list" class="news-list"><p class="muted">جارٍ تحميل أخبار دول الساحل AES وأفريقيا…</p></div>
   </section>
 
   <!-- SUPPORT -->
@@ -265,8 +269,9 @@
       <p class="muted small">تُحفظ اختياراتك على هاتفك، ويمكنك تغييرها في أي وقت من هنا.</p>
     </div>
     <label class="setting"><span>🌙 المظهر الليلي</span><input type="checkbox" id="set-dark"></label>
+    <label class="setting"><span>🌗 المظهر الليلي التلقائي<br><small class="muted">يتبع إعداد هاتفك: ليلي في الليل وفاتح في النهار</small></span><input type="checkbox" id="set-dark-auto"></label>
     <label class="setting"><span>🔠 حجم الخط</span>
-      <select id="set-font"><option value="16">عادي</option><option value="18">كبير</option><option value="20">أكبر</option></select></label>
+      <select id="set-font"><option value="16">عادي</option><option value="18">كبير</option><option value="20">أكبر</option><option value="22">الأكبر</option></select></label>
     <label class="setting"><span>🌐 الترجمة العربية للأخبار<br><small class="muted">عرض الأخبار الفرنسية مترجمة إلى العربية افتراضياً، مع زر «الأصل» في كل خبر</small></span>
       <input type="checkbox" id="set-arabic" checked></label>
     <label class="setting"><span>🌍 إظهار المصادر الخارجية<br><small class="muted">غير المعتمدة رسمياً من مالي — مخفية افتراضياً</small></span>
@@ -339,7 +344,7 @@
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=22"></script>
+<script src="app.js?v=29"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
