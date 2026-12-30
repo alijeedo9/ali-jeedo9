@@ -1445,9 +1445,10 @@ function initNotifications() {
     if (!box) return;
     const saved = savedIds().map(findStory).filter(Boolean);
     if (!saved.length) { box.hidden = true; box.innerHTML = ""; return; }
-    box.hidden = false;
-    box.innerHTML = "<h3>🔖 محفوظاتي</h3>" + saved.map((it) =>
+    const html = "<h3>🔖 محفوظاتي</h3>" + saved.map((it) =>
       `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><span>${escH(displayTitle(it, null))}</span><small>${escH(it.source || "")}</small></button>`).join("");
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
   }
   function bindOpen(box) {
@@ -1486,9 +1487,10 @@ function initNotifications() {
     const list = ranked.length ? ranked
       : items.filter((i) => i.sourceKind === "official").slice(0, 5);
     if (!list.length) { box.hidden = true; return; }
-    box.hidden = false;
-    box.innerHTML = "<h3>🔥 الأكثر قراءة اليوم</h3>" + list.map((it, i) =>
+    const html = "<h3>🔥 الأكثر قراءة اليوم</h3>" + list.map((it, i) =>
       `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><b class="rank">${i + 1}</b><span>${escH(displayTitle(it, null))}</span></button>`).join("");
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
   }
 
@@ -1499,9 +1501,10 @@ function initNotifications() {
     const fresh = items.find((i) => i.sourceKind === "official" && i.publishedAt &&
       (Date.now() - new Date(i.publishedAt)) < 2 * 3600 * 1000);
     if (!fresh) { box.hidden = true; box.innerHTML = ""; return; }
-    box.hidden = false;
-    box.innerHTML = `<button type="button" class="breaking-row" data-open="${escH(fresh.id || fresh.url)}">
+    const html = `<button type="button" class="breaking-row" data-open="${escH(fresh.id || fresh.url)}">
       <span class="breaking-badge">🔴 عاجل</span><span>${escH(displayTitle(fresh, null))}</span></button>`;
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
   }
 
@@ -1510,26 +1513,29 @@ function initNotifications() {
     const box = $q("#daily-box");
     if (!box || box.dataset.done) return;
     box.dataset.done = "1";
-    const parts = [];
+    let prayer = "", chips = [];
     try {
       const r = await fetch("https://api.aladhan.com/v1/timingsByCity?city=Bamako&country=Mali&method=3");
       const t = (await r.json()).data.timings;
-      parts.push(`🕌 صلاة باماكو: الفجر ${t.Fajr} · الظهر ${t.Dhuhr} · العصر ${t.Asr} · المغرب ${t.Maghrib} · العشاء ${t.Isha}`);
+      prayer = `🕌 باماكو: الفجر ${t.Fajr} · الظهر ${t.Dhuhr} · العصر ${t.Asr} · المغرب ${t.Maghrib} · العشاء ${t.Isha}`;
     } catch (e) {}
     try {
       const g = await (await fetch("https://api.gold-api.com/price/XAU")).json();
-      if (g.price) parts.push(`🥇 الذهب: ${Math.round(g.price).toLocaleString("en")} دولار للأونصة`);
+      if (g.price) chips.push(`🥇 الذهب ${Math.round(g.price).toLocaleString("en")}$`);
     } catch (e) {}
     try {
       const fx = await (await fetch("https://open.er-api.com/v6/latest/USD")).json();
       if (fx.rates && fx.rates.XOF) {
-        parts.push(`💵 الدولار = ${Math.round(fx.rates.XOF)} فرنك سيفا`);
-        if (fx.rates.SAR) parts.push(`🇸🇦 الريال السعودي = ${Math.round(fx.rates.XOF / fx.rates.SAR)} فرنك سيفا`);
+        chips.push(`💵 الدولار ${Math.round(fx.rates.XOF)} فرنك`);
+        if (fx.rates.SAR) chips.push(`🇸🇦 الريال ${Math.round(fx.rates.XOF / fx.rates.SAR)} فرنك`);
       }
     } catch (e) {}
-    if (!parts.length) { box.hidden = true; return; }
+    if (!prayer && !chips.length) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = parts.map((p) => `<div class="daily-row">${escH(p)}</div>`).join("");
+    box.innerHTML =
+      (prayer ? `<div class="daily-prayer">${escH(prayer)}</div>` : "") +
+      (chips.length ? `<div class="daily-chips">${chips.map((c) =>
+        `<span class="daily-chip">${escH(c)}</span>`).join("")}</div>` : "");
   }
 
   // ---- 3) share story as a framed image (owner's brand on every share) ----
@@ -1595,8 +1601,11 @@ function initNotifications() {
   });
 
   // Add save + framed-share buttons to every card, and count reads.
+  let btnTimer = null;
   const observer = new MutationObserver(() => {
-    document.querySelectorAll(".card[data-idx], .card[data-press-idx], .card[data-aes-idx]")
+    clearTimeout(btnTimer);
+    btnTimer = setTimeout(() => {
+    document.querySelectorAll(".card[data-idx], .card[data-press-idx], .card[data-aes-idx]:not([data-extra-btns])")
       .forEach((card) => {
         if (card.dataset.extraBtns) return;
         const foot = card.querySelector(".card-foot");
@@ -1610,6 +1619,7 @@ function initNotifications() {
         const id = it.id || it.url;
         foot.insertAdjacentHTML("beforeend", saveBtn(id));
       });
+    }, 250);
   });
   observer.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("click", (e) => {
@@ -1640,14 +1650,25 @@ function initNotifications() {
     }
   });
 
-  // Paint everything once news arrive (and after pull-to-refresh).
+  // Paint once news arrive; debounced and self-disconnecting so the
+  // page never repaints in a loop (owner report 2026-12-30: very slow).
   const paintAll = () => { paintUpdated(); paintBreaking(); paintMostRead(); paintSaved(); paintDaily(); applyAutoDark(); };
-  const newsObserver = new MutationObserver(() => {
-    if (items.length && !generatedAt) {
-      fetch("news.json", { cache: "no-cache" }).then((r) => r.json())
-        .then((d) => { generatedAt = d.generatedAt; paintAll(); }).catch(() => paintAll());
-    } else if (items.length) paintAll();
-  });
+  let paintTimer = null, paintedFor = "";
+  const schedulePaint = () => {
+    if (!items.length) return;
+    const key = items.length + ":" + (items[0] && (items[0].id || items[0].url));
+    if (key === paintedFor) return;
+    clearTimeout(paintTimer);
+    paintTimer = setTimeout(() => {
+      paintedFor = key;
+      if (!generatedAt) {
+        fetch("news.json", { cache: "no-cache" }).then((r) => r.json())
+          .then((d) => { generatedAt = d.generatedAt; paintAll(); }).catch(() => paintAll());
+      } else paintAll();
+    }, 600);
+  };
+  const newsObserver = new MutationObserver(schedulePaint);
   newsObserver.observe(document.body, { childList: true, subtree: true });
-  document.addEventListener("DOMContentLoaded", () => setTimeout(paintAll, 1200));
+  setTimeout(() => newsObserver.disconnect(), 30000);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(schedulePaint, 1200));
 })();

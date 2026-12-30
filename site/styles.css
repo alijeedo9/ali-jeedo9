@@ -247,3 +247,14 @@ body.dark .notif-iphone{background:#3a2f10;color:#ffe9a8}
 .mini-row{display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:11px 14px;margin:0 0 8px;font:inherit;color:var(--text);cursor:pointer}
 .mini-row small{color:var(--muted)}
 .mini-row .rank{background:var(--gold);color:#111;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+
+/* Small neat action buttons (owner 2026-12-30: big boxes felt annoying) */
+.card-foot{gap:6px;row-gap:6px}
+.card-foot .card-listen,.card-foot [data-speed]{font-size:.82rem;padding:5px 10px;border-radius:999px;line-height:1.3}
+.card-foot [data-speed]{flex-basis:auto;text-align:center}
+
+/* Compact daily strip: prayer line + small gold/currency chips (owner 2026-12-30) */
+.daily-box{padding:9px 13px;border-radius:14px}
+.daily-prayer{font-size:.86rem;font-weight:700;text-align:center}
+.daily-chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:7px}
+.daily-chip{background:rgba(252,209,22,.14);border:1px solid var(--gold);color:#fcd116;border-radius:999px;padding:3px 11px;font-size:.82rem;font-weight:800}
