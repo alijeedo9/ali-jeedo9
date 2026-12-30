@@ -1,0 +1,57 @@
+name: Update news and deploy Ali Jeedo website
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour
+  workflow_dispatch:       # manual run button
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch latest Mali news (RSS)
+        run: python3 scripts/fetch_news.py || echo "Fetch failed; keeping previous news.json"
+
+      # Automatic push notifications for NEW stories only (owner request
+      # 2026-12-30). Needs the ONESIGNAL_API_KEY repository secret; without
+      # it the script exits quietly and nothing changes. Runs BEFORE the
+      # commit below so it can compare against the previously committed
+      # news.json (git HEAD) and remember what it already notified.
+      - name: Send automatic notifications for new stories
+        env:
+          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
+        run: python3 scripts/send_notifications.py || echo "Notifications step failed; continuing"
+
+      - name: Commit updated news.json
+        run: |
+          git config user.name "ali-jeedo-bot"
+          git config user.email "actions@github.com"
+          git add site/news.json
+          git add site/notified.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Update news $(date -u +%F' '%H:%M) UTC"
+          git push || true
+
+      - name: Upload site to GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
