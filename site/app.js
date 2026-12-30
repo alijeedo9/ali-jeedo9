@@ -626,7 +626,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=4").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=5").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -634,6 +634,13 @@ function init() {
       setInterval(() => reg.update(), 15 * 60 * 1000);
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) reg.update();
+      });
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloaded || sessionStorage.getItem("aj-reloaded")) return;
+        reloaded = true;
+        sessionStorage.setItem("aj-reloaded", "1");
+        location.reload();
       });
       reg.addEventListener("updatefound", () => {
         const nw = reg.installing;
@@ -1721,8 +1728,7 @@ function initNotifications() {
 
 // ===== Reader back: floating button + swipe (owner 2026-12-30/31) =====
 // Reading to the end of a story should not force scrolling back up.
-// Swipe works from EITHER edge and from anywhere on the story, in the
-// direction that matches the reader's phone, so it never feels broken.
+// Edge swipe back like native apps, matched to the reader's phone.
 (function () {
   const backBtn = document.querySelector("#reader-back");
   const readerView = document.querySelector("#view-reader");
@@ -1731,22 +1737,33 @@ function initNotifications() {
   fab.type = "button";
   fab.id = "reader-fab";
   fab.textContent = "→ عودة إلى الأخبار";
-  fab.hidden = true;
+  // Inline styles: the button must show even if a stylesheet is cached
+  // old on the reader's phone (owner screenshot 2026-12-31: no button).
+  fab.style.cssText = "position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));" +
+    "z-index:9999;background:#042f1a;color:#fff;border:2px solid #c9a227;border-radius:999px;" +
+    "padding:12px 20px;font:inherit;font-weight:800;font-size:1rem;" +
+    "box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;display:none";
   document.body.appendChild(fab);
   const goBack = () => backBtn.click();
   fab.addEventListener("click", goBack);
   const inReader = () => readerView.classList.contains("active");
-  const syncFab = () => { fab.hidden = !inReader(); };
+  const syncFab = () => { fab.style.display = inReader() ? "block" : "none"; };
   new MutationObserver(syncFab).observe(readerView, { attributes: true, attributeFilter: ["class"] });
   setInterval(syncFab, 800);
   syncFab();
+  // Swipe back exactly like native apps, matched to the reader's phone:
+  // Arabic (RTL) phones swipe in from the RIGHT edge moving left;
+  // other (LTR) phones swipe in from the LEFT edge moving right.
   const rtlPhone = /^(ar|fa|ur|he|ps|sd|ug|yi)/i.test(navigator.language || "") ||
     document.documentElement.dir === "rtl";
   let startX = null, startY = null, startT = 0;
   document.addEventListener("touchstart", (e) => {
     if (!inReader() || e.touches.length !== 1) { startX = null; return; }
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
+    const t = e.touches[0];
+    const atEdge = rtlPhone ? t.clientX > window.innerWidth - 45 : t.clientX < 45;
+    if (!atEdge) { startX = null; return; }
+    startX = t.clientX;
+    startY = t.clientY;
     startT = Date.now();
   }, { passive: true });
   document.addEventListener("touchend", (e) => {
@@ -1755,14 +1772,8 @@ function initNotifications() {
     const dx = t.clientX - startX;
     const dy = Math.abs(t.clientY - startY);
     const dt = Date.now() - startT;
-    // A clear horizontal swipe: Arabic phones swipe right-to-left
-    // (finger moves left), other phones left-to-right. Accept the
-    // opposite too when it starts at that screen edge, so a reader
-    // who swipes the way their phone taught them always goes back.
-    const mainSwipe = rtlPhone ? dx < -60 : dx > 60;
-    const edgeSwipe = (startX > window.innerWidth - 40 && dx < -60) ||
-      (startX < 40 && dx > 60);
-    if (dy < 80 && dt < 900 && (mainSwipe || edgeSwipe)) goBack();
+    const inward = rtlPhone ? dx < -55 : dx > 55;
+    if (inward && dy < 90 && dt < 1000) goBack();
     startX = null;
   }, { passive: true });
 })();
