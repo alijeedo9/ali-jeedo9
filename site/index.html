@@ -21,7 +21,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -245,6 +245,11 @@
         <button type="button" class="imp-btn" id="imp-add">➕ أضف الخبر إلى القائمة</button>
         <button type="button" class="imp-btn plain" id="imp-clear">مسح الخانات</button>
       </div>
+      <div class="imp-row">
+        <button type="button" class="imp-btn publish" id="imp-publish">🚀 انشر الأخبار المهمة الآن</button>
+        <button type="button" class="imp-btn plain" id="imp-download">⬇️ تنزيل ملفات النشر (بديل يدوي)</button>
+      </div>
+      <p id="imp-status" class="imp-status" role="status"></p>
       <h4>🗂️ أخبارك المهمة وترتيبها</h4>
       <p class="muted small">استخدم ⬆️ و⬇️ لترتيب الأخبار كما تريد أن تظهر للقراء، و✏️ للتعديل، و🗑️ للحذف. تُحفظ مسوداتك على هاتفك.</p>
       <div id="imp-list"></div>
@@ -264,11 +269,6 @@
         </ol>
         <p><b>⚠️ لا تشارك هذا المفتاح مع أي شخص أبداً، ولا ترسله لأحد. هو مفتاح موقعك.</b></p>
       </details>
-      <div class="imp-row">
-        <button type="button" class="imp-btn publish" id="imp-publish">🚀 انشر الأخبار المهمة الآن</button>
-        <button type="button" class="imp-btn plain" id="imp-download">⬇️ تنزيل ملفات النشر (بديل يدوي)</button>
-      </div>
-      <p id="imp-status" class="imp-status" role="status"></p>
     </div>
 
   </section>
@@ -280,7 +280,7 @@
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=12"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

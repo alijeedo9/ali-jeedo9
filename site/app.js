@@ -289,7 +289,7 @@ function openReader(it, keepLang) {
       sb.textContent = labels[i] + " ×" + rates[i];
     });
     showView("reader");
-    window.scrollTo({ top: 0 });
+    requestAnimationFrame(() => { const r = $("#view-reader"); if (r) window.scrollTo({ top: r.offsetTop - 10 }); });
     return;
   }
   const langBar = `<div class="reader-toggle" role="group" aria-label="لغة الخبر">
@@ -319,7 +319,7 @@ function openReader(it, keepLang) {
   const trBtn = $("#reader-translate");
   if (trBtn) trBtn.addEventListener("click", () => translateItem(it, trBtn));
   showView("reader");
-  window.scrollTo({ top: 0 });
+  requestAnimationFrame(() => { const r = $("#view-reader"); if (r) window.scrollTo({ top: r.offsetTop - 10 }); });
 }
 
 function showView(name) {
@@ -418,13 +418,34 @@ function init() {
 }
 document.addEventListener("DOMContentLoaded", init);
 
-// Opening dhikr; on Fridays it becomes blessings on the Prophet ﷺ
+// Opening dhikr rotates every minute with a gentle wiggle; Fridays: blessings on the Prophet ﷺ
 (function () {
   const el = document.getElementById("dhikr");
-  if (el && new Date().getDay() === 5) {
+  if (!el) return;
+  if (new Date().getDay() === 5) {
     el.textContent = "🕌 جمعة مباركة — اللهم صلِّ وسلِّم وبارك على نبينا محمد ﷺ";
     el.classList.add("friday");
+    return;
   }
+  const adhkar = [
+    "🤲 سبحان الله وبحمده، سبحان الله العظيم",
+    "🤲 لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير",
+    "🤲 أستغفر الله العظيم وأتوب إليه",
+    "🤲 اللهم صلِّ وسلِّم على نبينا محمد ﷺ",
+    "🤲 لا حول ولا قوة إلا بالله",
+    "🤲 الحمد لله، والله أكبر، ولا إله إلا الله",
+    "🤲 سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر",
+    "🤲 يا حي يا قيوم برحمتك أستغيث",
+  ];
+  let i = 0;
+  setInterval(() => {
+    i = (i + 1) % adhkar.length;
+    el.textContent = adhkar[i];
+    el.classList.remove("dhikr-wiggle");
+    void el.offsetWidth;
+    el.classList.add("dhikr-wiggle");
+    if (navigator.vibrate) navigator.vibrate(30);
+  }, 60000);
 })();
 
 
@@ -583,6 +604,7 @@ function saveImpDrafts() {
   try { localStorage.setItem(IMP_DRAFT_KEY, JSON.stringify(impDrafts)); }
   catch (e) { impStatus("⚠️ ذاكرة الهاتف ممتلئة، لم تُحفظ المسودة. انشر أو احذف صوراً قديمة."); }
 }
+let impListExpanded = false;
 function renderImpList() {
   const box = $("#imp-list");
   if (!box) return;
@@ -591,7 +613,8 @@ function renderImpList() {
     box.innerHTML = '<p class="muted small">لا أخبار مهمة بعد. أضف أول خبر من الخانات أعلاه.</p>';
     return;
   }
-  box.innerHTML = drafts.map((d, i) => `
+  const shown = impListExpanded ? drafts : drafts.slice(0, 3);
+  box.innerHTML = shown.map((d) => { const i = drafts.indexOf(d); return `
     <div class="imp-item">
       ${d.imageData || d.image ? `<img src="${esc(d.imageData || d.image)}" alt="">` : ""}
       <span class="imp-item-title" dir="auto">${esc(d.titleAr || d.titleFr || "بدون عنوان")}</span>
@@ -599,7 +622,9 @@ function renderImpList() {
       <button type="button" data-imp-down="${i}" aria-label="خفض">⬇️</button>
       <button type="button" data-imp-edit="${i}" aria-label="تعديل">✏️</button>
       <button type="button" data-imp-del="${i}" aria-label="حذف">🗑️</button>
-    </div>`).join("");
+    </div>`; }).join("") + (drafts.length > 3 ? `<button type="button" class="imp-btn plain" id="imp-list-more" style="width:100%;margin-top:8px">${impListExpanded ? "🔼 إخفاء الأخبار القديمة" : "⭐ عرض كل أخباري (" + drafts.length + ")"}</button>` : "");
+  const moreB = $("#imp-list-more");
+  if (moreB) moreB.addEventListener("click", () => { impListExpanded = !impListExpanded; renderImpList(); });
   const move = (i, dir) => {
     const j = i + dir;
     if (j < 0 || j >= drafts.length) return;
