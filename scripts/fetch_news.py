@@ -45,6 +45,25 @@ PRESS_SOURCES = [
 ]
 PRESS_PER_SOURCE = 12
 
+# AES allies + Africa (owner request 2026-12-30). Burkina Faso and Niger
+# ONLY from official state sources (presidency, government information
+# service, state news agencies) — never private or foreign media.
+# Africa in general: only the African Union's own official statements
+# (au.int), so nothing hostile to Mali/AES from foreign sources can enter.
+# These items live in their own tab («🤝 التحالف وأفريقيا»), brief, and are
+# NOT mixed into the Mali home feed. Feeds verified live 2026-12-30.
+AES_SOURCES = [
+    {"name": "رئاسة بوركينا فاسو – Présidence du Faso", "url": "https://www.presidencedufaso.bf/feed/", "kind": "aes", "country": "burkina"},
+    {"name": "حكومة بوركينا فاسو – SIG", "url": "https://gouvernement.gov.bf/feed/", "kind": "aes", "country": "burkina"},
+    {"name": "وكالة أنباء بوركينا فاسو – AIB", "url": "https://aib.bf/feed/", "kind": "aes", "country": "burkina"},
+    {"name": "وكالة الأنباء النيجرية – ANP", "url": "https://anp.ne/feed/", "kind": "aes", "country": "niger"},
+]
+AES_PER_SOURCE = 8
+AFRICA_SOURCES = [
+    {"name": "الاتحاد الأفريقي – African Union", "url": "https://au.int/fr/rss.xml", "kind": "africa", "country": "africa"},
+]
+AFRICA_PER_SOURCE = 10
+
 CATEGORY_KEYWORDS = {
     "sport": ["football", "sport", "aigles", "coupe", "championnat", "stade", "cyclisme",
               "basket", "athlétisme", "رياضة", "كرة", "منتخب"],
@@ -272,6 +291,7 @@ def fetch(source):
             "url": link,
             "source": source["name"],
             "sourceKind": source["kind"],
+            "country": source.get("country", "mali"),
             "category": guess_category(title, body),
             "publishedAt": dt.isoformat() if dt else None,
             "snippet": body[:600],
@@ -320,6 +340,25 @@ def main():
             press_items.append(it)
     press_items.sort(key=lambda x: x["publishedAt"] or "", reverse=True)
 
+    # AES allies + Africa: own tab only, brief, official sources only.
+    aes_items, aes_seen = [], set()
+    for source in AES_SOURCES + AFRICA_SOURCES:
+        cap = AES_PER_SOURCE if source["kind"] == "aes" else AFRICA_PER_SOURCE
+        try:
+            items = fetch(source)
+            report.append(f"OK   [{source['kind']}] {source['name']}: {len(items)} items")
+        except Exception as e:  # a dead feed must not kill the update
+            report.append(f"FAIL [{source['kind']}] {source['name']}: {type(e).__name__} {e}")
+            continue
+        items.sort(key=lambda x: x["publishedAt"] or "", reverse=True)
+        for it in items[:cap]:
+            key = it["url"].split("?")[0].rstrip("/").lower()
+            if key in aes_seen or key in seen or key in press_seen:
+                continue
+            aes_seen.add(key)
+            aes_items.append(it)
+    aes_items.sort(key=lambda x: x["publishedAt"] or "", reverse=True)
+
     if not all_items:
         print("\n".join(report))
         print("No items fetched — keeping existing news.json untouched.", file=sys.stderr)
@@ -333,7 +372,7 @@ def main():
 
     reuse = load_previous_translations(out_path)
     translator = Translator()
-    translated, reused, missing = add_translations(home_items, reuse, translator)
+    translated, reused, missing = add_translations(home_items + aes_items, reuse, translator)
     report.append(
         f"AR   titles translated now: {translated}, reused: {reused}, "
         f"without Arabic title: {missing} (requests: {translator.requests})")
@@ -342,11 +381,12 @@ def main():
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "items": home_items,
         "pressItems": press_items,
+        "aesItems": aes_items,
     }
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
     print("\n".join(report))
     print(f"Wrote {len(home_items)} home items (incl. {len(press_items)} badged press) "
-          f"+ {len(press_items)} press-tab items to {out_path}")
+          f"+ {len(press_items)} press-tab + {len(aes_items)} AES/Africa items to {out_path}")
     return 0
 
 
