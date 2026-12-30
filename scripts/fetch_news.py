@@ -191,13 +191,17 @@ def load_previous_translations(out_path):
     except Exception:
         return {}
     reuse = {}
-    for it in previous.get("items", []) + previous.get("pressItems", []):
+    for it in (previous.get("items", []) + previous.get("pressItems", [])
+               + previous.get("aesItems", [])):
         if it.get("titleAr") or it.get("bodyAr"):
             reuse[_url_key(it.get("url"))] = it
     return reuse
 
 
 def add_translations(items, reuse, translator):
+    # Titles first for EVERY item (owner report 2026-12-30: AES/Africa
+    # titles waited behind long Mali bodies). A reader sees Arabic
+    # headlines immediately; bodies follow in the same run.
     translated = reused = missing = 0
     for it in items:
         old = reuse.get(_url_key(it["url"]), {})
@@ -207,6 +211,8 @@ def add_translations(items, reuse, translator):
         else:
             it["titleAr"] = translator.translate(it["title"])
             translated += bool(it["titleAr"])
+    for it in items:
+        old = reuse.get(_url_key(it["url"]), {})
         if old.get("bodyAr") and old.get("body") == it["body"]:
             it["bodyAr"] = old["bodyAr"]
         elif it["body"]:
