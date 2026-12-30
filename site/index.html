@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=11">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -48,6 +48,7 @@
   <button data-view="home" class="active">🏠 الرئيسية</button>
   <button data-view="mali">🇲🇱 اعرف مالي</button>
   <button data-view="official">🏛️ الصفحات الرسمية</button>
+  <button data-view="press">📰 صحف مالية</button>
   <button data-view="support">💬 الدعم والتواصل</button>
   <button data-view="settings">⚙️ الإعدادات</button>
 </nav>
@@ -203,6 +204,19 @@
     <div id="official-list" class="official-list"></div>
   </section>
 
+  <!-- MALIAN PRIVATE PRESS (separate from official news) -->
+  <section id="view-press" class="view">
+    <h2>📰 صحف مالية</h2>
+    <p class="press-warning">⚠️ تنبيه: هذه صحف مالية <b>خاصة ليست رسمية</b>، ولا تمثل الحكومة. قد تخطئ أو تبالغ، فلا تعتمد خبراً منها إلا بعد التأكد من مصدر رسمي. وتظهر أخبارها أيضاً في الصفحة الرئيسية مختلطة بالأخبار، وكل خبر منها يحمل شارة «صحيفة خاصة – ليست رسمية».</p>
+    <div class="press-links">
+      <a href="https://lindependant.ml/" target="_blank" rel="noopener"><span>L'Indépendant<br><small>يومية مالية خاصة · موقعها الرسمي</small></span><span>↗</span></a>
+      <a href="https://nouvelhorizonmalinews.com/" target="_blank" rel="noopener"><span>Nouvel Horizon<br><small>يومية مالية خاصة · موقعها الرسمي</small></span><span>↗</span></a>
+      <a href="https://lesoirdebamako.com/" target="_blank" rel="noopener"><span>Le Soir de Bamako<br><small>يومية مالية خاصة · موقعها الرسمي</small></span><span>↗</span></a>
+    </div>
+    <h3>آخر ما نشرته هذه الصحف</h3>
+    <div id="press-list" class="news-list"><p class="muted">جارٍ تحميل أخبار الصحف…</p></div>
+  </section>
+
   <!-- SUPPORT -->
   <section id="view-support" class="view">
     <h2>💬 الدعم الفني وتواصل معنا</h2>
@@ -220,6 +234,22 @@
   <!-- SETTINGS -->
   <section id="view-settings" class="view">
     <h2>⚙️ الإعدادات</h2>
+    <div class="notif-box" id="notif-box">
+      <h3>🔔 إشعارات الأخبار</h3>
+      <p class="muted">اختر ما يهمك، وسنرسل لك إشعاراً عند نزول خبر جديد من اختيارك فقط، حتى لا تزعجك كثرة الإشعارات.</p>
+      <div class="notif-interests" role="group" aria-label="اختر اهتماماتك للإشعارات">
+        <label><input type="checkbox" data-notif-interest="important"> ⭐ الأخبار المهمة</label>
+        <label><input type="checkbox" data-notif-interest="security"> 🛡️ الأمن والشرطة</label>
+        <label><input type="checkbox" data-notif-interest="sport"> ⚽ الرياضة</label>
+        <label><input type="checkbox" data-notif-interest="press"> 📰 الصحف المالية</label>
+        <label><input type="checkbox" data-notif-interest="all"> 🌍 كل الأخبار</label>
+      </div>
+      <p class="notif-iphone" id="notif-iphone" hidden>📱 <b>تنبيه لمستخدمي آيفون:</b> لا بد من إضافة الموقع إلى الشاشة الرئيسية أولاً حتى تعمل الإشعارات. الطريقة: افتح الموقع في سفاري، ثم اضغط زر <b>المشاركة</b> ⬆️، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، وبعدها افتح الموقع من أيقونته على الشاشة الرئيسية وفعّل الإشعارات من هنا.</p>
+      <button type="button" class="notif-btn" id="notif-enable">🔔 فعّل الإشعارات</button>
+      <button type="button" class="notif-btn plain" id="notif-disable" hidden>إيقاف الإشعارات</button>
+      <p class="notif-status" id="notif-status" role="status"></p>
+      <p class="muted small">تُحفظ اختياراتك على هاتفك، ويمكنك تغييرها في أي وقت من هنا.</p>
+    </div>
     <label class="setting"><span>🌙 المظهر الليلي</span><input type="checkbox" id="set-dark"></label>
     <label class="setting"><span>🔠 حجم الخط</span>
       <select id="set-font"><option value="16">عادي</option><option value="18">كبير</option><option value="20">أكبر</option></select></label>
@@ -277,13 +307,25 @@
   </section>
 </main>
 
+<!-- 📲 دعوة لطيفة لإضافة المنصة إلى الشاشة الرئيسية كتطبيق -->
+<div class="install-card" id="install-card" role="dialog" aria-label="أضف منصة علي_جدو إلى شاشتك الرئيسية" hidden>
+  <button type="button" class="install-close" id="install-close" aria-label="إغلاق">✕</button>
+  <img class="install-icon" src="assets/icon-192.png" alt="أيقونة علي_جدو – أخبار مالي" width="58" height="58">
+  <div class="install-text">
+    <b>أضف «علي_جدو – أخبار مالي» إلى شاشتك 📲</b>
+    <span>تصبح كتطبيق على هاتفك، وتدخلها بضغطة واحدة في أي وقت 🇲🇱</span>
+    <p class="install-steps" id="install-steps" hidden></p>
+  </div>
+  <button type="button" class="install-now" id="install-now">أضفها الآن</button>
+</div>
+
 <footer>
   <div class="tricolor" aria-hidden="true"><span></span><span></span><span></span></div>
   <p>📍 Mali | <span dir="ltr">Un peuple, un but, une foi</span></p>
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=14"></script>
+<script src="app.js?v=19"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

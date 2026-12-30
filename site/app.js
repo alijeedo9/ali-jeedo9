@@ -16,14 +16,22 @@ const OFFICIAL_PAGES = [
   ["وزارة الزراعة", "Ministère de l'Agriculture", "https://www.facebook.com/magriculturemali"],
   ["وزارة النقل والبنية التحتية", "Transports et Infrastructures", "https://www.facebook.com/mieccom"],
   ["وزارة الإدارة الترابية", "Administration Territoriale", "https://www.facebook.com/matdmali"],
-  ["الشرطة الوطنية", "Police Nationale", "https://www.facebook.com/ccpndgpn"],
+  ["الشرطة الوطنية – خلية الإعلام", "Cellule de Communication de la Police Nationale", "https://www.facebook.com/ccpndgpn"],
   ["الدرك الوطني", "Gendarmerie Nationale", "https://www.facebook.com/profile.php?id=100057592833545"],
   ["الحماية المدنية", "Protection Civile (DGPC)", "https://www.facebook.com/profile.php?id=100066828819199"],
   ["التلفزيون الرسمي ORTM (الموقع)", "ORTM", "https://www.ortm.ml"],
 ];
 
-const KIND_LABEL = { official: "مصدر رسمي مالي", malian: "مصدر مالي", external: "مصدر خارجي" };
+const KIND_LABEL = { official: "مصدر رسمي مالي", malian: "مصدر مالي", external: "مصدر خارجي", press: "صحيفة خاصة – ليست رسمية" };
+
+// 🔔 OneSignal (إشعارات الأخبار): ضع App ID هنا فقط بعد إنشاء حساب OneSignal،
+// مثال: const ONESIGNAL_APP_ID = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";
+// ما دام فارغاً، زر الإشعارات يحفظ اختيارات القارئ على هاتفه ويعرض شرحاً لطيفاً دون كسر أي شيء.
+const ONESIGNAL_APP_ID = "";
 let items = [];
+let pressItems = [];   // private Malian newspapers: own tab + mixed into home with a warning badge
+const pressLang = {};  // per-press-card language override: idx -> "ar" | "fr"
+let readerReturn = "home";
 let activeCat = "all";
 let settings = JSON.parse(localStorage.getItem("ali-jeedo-settings") || "{}");
 // News is mostly French; show the Arabic translation by default.
@@ -131,6 +139,7 @@ async function translateItem(it, btn) {
     } catch (e) { /* storage full: translation still shows now */ }
     readerLang = "ar";
     renderNews();
+    renderPress();
     if (readerItem === it) openReader(it, true);
   } catch (e) {
     if (btn) { btn.disabled = false; btn.textContent = "تعذّرت الترجمة، حاول مجدداً"; }
@@ -211,7 +220,7 @@ function renderNews() {
     const idx = items.indexOf(it);
     const ar = isArShown(it, cardLang[idx]);
     const toggle = `<button class="card-listen card-translate" data-toggle="${idx}" type="button">${ar ? "🇫🇷 الأصل" : "🌐 الترجمة العربية"}</button>`;
-    return `<article class="card" data-idx="${idx}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, cardLang[idx]))}">
+    return `<article class="card${it.sourceKind === "press" ? " press-card" : ""}" data-idx="${idx}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, cardLang[idx]))}">
       <div class="meta"><span class="badge ${esc(it.sourceKind)}">${KIND_LABEL[it.sourceKind] || ""}</span>
       <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
       ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
@@ -220,7 +229,7 @@ function renderNews() {
       <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id||it.url)}${shareBtn(it.id||it.url)}</div></article>`;
   }).join("");
   $$("#news-list .card").forEach((c) => {
-    const open = () => openReader(items[Number(c.dataset.idx)]);
+    const open = () => openReader(items[Number(c.dataset.idx)], false, "home");
     c.addEventListener("click", open);
     c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
   });
@@ -243,6 +252,49 @@ function renderNews() {
   bindLikeShare("#news-list", (id) => items.find((x) => (x.id || x.url) === id));
 }
 
+// --- Private Malian newspapers: own tab, and mixed into home with a warning badge ---
+function renderPress() {
+  const box = $("#press-list");
+  if (!box) return;
+  if (!pressItems.length) {
+    box.innerHTML = '<p class="muted">لا أخبار صحف محملة حالياً. زر مواقع الصحف أعلاه مباشرة.</p>';
+    return;
+  }
+  box.innerHTML = pressItems.map((it, idx) => {
+    const ar = isArShown(it, pressLang[idx]);
+    const toggle = `<button class="card-listen card-translate" data-press-toggle="${idx}" type="button">${ar ? "🇫🇷 الأصل" : "🌐 الترجمة العربية"}</button>`;
+    return `<article class="card press-card" data-press-idx="${idx}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, pressLang[idx]))}">
+      <div class="meta"><span class="badge press">${KIND_LABEL.press}</span>
+      <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
+      ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
+      <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, pressLang[idx]))}</h3>
+      <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, pressLang[idx]))}</p>
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-press-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
+  }).join("");
+  $$("#press-list .card").forEach((c) => {
+    const open = () => openReader(pressItems[Number(c.dataset.pressIdx)], false, "press");
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+  $$("#press-list [data-press-listen]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(b.dataset.pressListen);
+      speakItem(pressItems[idx], pressLang[idx], b);
+    });
+  });
+  $$("#press-list [data-press-toggle]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(b.dataset.pressToggle);
+      if (!isArShown(pressItems[idx], pressLang[idx]) && !pressItems[idx].titleAr) { translateItem(pressItems[idx], b); return; }
+      pressLang[idx] = isArShown(pressItems[idx], pressLang[idx]) ? "fr" : "ar";
+      renderPress();
+    });
+  });
+  bindLikeShare("#press-list", (id) => pressItems.find((x) => (x.id || x.url) === id));
+}
+
 function paragraphs(text) {
   const sentences = String(text || "").split(/(?<=[.!?…؟])\s+/).filter(Boolean);
   const paras = [];
@@ -251,9 +303,10 @@ function paragraphs(text) {
 }
 
 let homeScrollY = 0;
-function openReader(it, keepLang) {
+function openReader(it, keepLang, returnView) {
   if (!keepLang) homeScrollY = window.scrollY;
   if (!it) return;
+  if (!keepLang) readerReturn = returnView || "home";
   readerItem = it;
   if (!keepLang) readerLang = null;
   const ar = isArShown(it, readerLang);
@@ -302,6 +355,7 @@ function openReader(it, keepLang) {
     <div class="meta"><span class="badge ${esc(it.sourceKind)}">${esc(it.badgeLabel || KIND_LABEL[it.sourceKind] || "")}</span>
     <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
     ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
+    ${it.sourceKind === "press" ? '<p class="press-warning">⚠️ صحيفة خاصة ليست رسمية — تحقق من الخبر عند مصدر رسمي قبل اعتماده.</p>' : ""}
     ${langBar}
     <h2 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, readerLang))}</h2>
     ${it.image ? `<img src="${esc(it.image)}" alt="" loading="lazy" onerror="this.remove()">` : ""}
@@ -343,12 +397,13 @@ function saveSettings() {
   localStorage.setItem("ali-jeedo-settings", JSON.stringify(settings));
   applySettings();
   renderNews();
+  renderPress();
   renderImportant();
 }
 function loadNewsTickerOnly() {
   if (items.length) {
     $("#ticker").textContent =
-      "🔴 " + items.slice(0, 3).map((i) => displayTitle(i)).join("  •  ");
+      "🔴 " + items.filter((i) => i.sourceKind !== "press").slice(0, 3).map((i) => displayTitle(i)).join("  •  ");
   }
 }
 
@@ -357,21 +412,31 @@ async function loadNews() {
     const res = await fetch("news.json", { cache: "no-cache" });
     if (!res.ok) throw new Error(res.status);
     const data = await res.json();
-    items = (data.items || []).slice().sort((a, b) =>
+    items = (data.items || []).slice();
+    pressItems = (data.pressItems || []).slice().sort((a, b) =>
       String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
-    items.forEach(loadCachedTranslation);
+    // Press also appears on the home page, mixed in by date and badged
+    // «صحيفة خاصة – ليست رسمية». Merge without duplicates (the fetcher
+    // may already include press items in "items"); press tab kept as is.
+    const byUrl = new Map(items.map((it) => [it.url, it]));
+    pressItems = pressItems.map((it) => byUrl.get(it.url) || it);
+    pressItems.forEach((it) => { if (!byUrl.has(it.url)) items.push(it); });
+    items.sort((a, b) =>
+      String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    items.forEach((it) => { it.id = it.id || it.url; loadCachedTranslation(it); });
     const withAr = items.filter(hasAr).length;
     $("#updated").textContent = data.generatedAt
-      ? `آخر تحديث للأخبار: ${fmtDate(data.generatedAt)} · ${items.length} خبراً من المصادر المالية · ${withAr} مترجماً إلى العربية`
+      ? `آخر تحديث للأخبار: ${fmtDate(data.generatedAt)} · ${items.length} خبراً${pressItems.length ? ` منها ${pressItems.length} من صحف خاصة` : ""} · ${withAr} مترجماً إلى العربية`
       : "";
     $("#ticker").textContent = items.length
-      ? "🔴 " + items.slice(0, 3).map((i) => displayTitle(i)).join("  •  ")
+      ? "🔴 " + items.filter((i) => i.sourceKind !== "press").slice(0, 3).map((i) => displayTitle(i)).join("  •  ")
       : "";
   } catch (e) {
     $("#news-list").innerHTML = '<p class="muted">تعذّر تحميل الأخبار. تحقق من اتصالك ثم حدّث الصفحة.</p>';
     return;
   }
   renderNews();
+  renderPress();
 }
 
 function init() {
@@ -385,7 +450,7 @@ function init() {
     renderNews();
   }));
   $("#search").addEventListener("input", renderNews);
-  $("#reader-back").addEventListener("click", () => { showView("home"); requestAnimationFrame(() => window.scrollTo({ top: homeScrollY })); });
+  $("#reader-back").addEventListener("click", () => { showView(readerReturn); if (readerReturn === "home") requestAnimationFrame(() => window.scrollTo({ top: homeScrollY })); });
   $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; saveSettings(); });
   $("#set-font").addEventListener("change", (e) => { settings.font = Number(e.target.value); saveSettings(); });
   $("#set-external").addEventListener("change", (e) => { settings.external = e.target.checked; saveSettings(); });
@@ -397,6 +462,7 @@ function init() {
     loadNewsTickerOnly();
   }));
   applySettings();
+  initNotifications();
   loadNews();
   loadImportant();
   initImportantEditor();
@@ -850,3 +916,251 @@ try {
     if (ie) ie.hidden = false;
   }
 } catch (e) {}
+
+// ================= 🔔 إشعارات الأخبار (OneSignal) =================
+// القارئ يختار اهتماماته وتُحفظ على هاتفه، وتُرسل إلى OneSignal كوسوم (Tags)
+// ليُرسل لكل قارئ ما اختاره فقط: interest_important / interest_security /
+// interest_sport / interest_press / interest_all = "1".
+const NOTIF_PREFS_KEY = "ali-jeedo-notif-prefs";
+const NOTIF_INTERESTS = ["important", "security", "sport", "press", "all"];
+let oneSignalReady = null; // Promise<OneSignal> once the SDK is loaded+initialised
+
+function notifPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(NOTIF_PREFS_KEY) || "{}");
+    return { enabled: !!p.enabled, interests: Array.isArray(p.interests) ? p.interests.filter((i) => NOTIF_INTERESTS.includes(i)) : [] };
+  } catch (e) { return { enabled: false, interests: [] }; }
+}
+function saveNotifPrefs(p) {
+  try { localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+}
+function isIPhone() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+function isInstalledApp() {
+  return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+}
+function notifStatus(msg) {
+  const el = $("#notif-status");
+  if (el) el.textContent = msg;
+}
+
+// Loads the OneSignal SDK only when an App ID is configured; never breaks the page.
+function loadOneSignal() {
+  if (!ONESIGNAL_APP_ID) return Promise.resolve(null);
+  if (oneSignalReady) return oneSignalReady;
+  oneSignalReady = new Promise((resolve) => {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(async (OneSignal) => {
+      try {
+        // The site lives under a sub-path (…github.io/ali-jeedo9/), and its PWA
+        // worker (sw.js) owns that scope, so OneSignal's worker sits in its own
+        // push/onesignal/ folder with its own scope to avoid any conflict.
+        const basePath = location.pathname.replace(/[^/]*$/, "");
+        await OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          serviceWorkerPath: basePath.replace(/^\//, "") + "push/onesignal/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: basePath + "push/onesignal/" },
+          autoResubscribe: true,
+          promptOptions: { slidedown: { prompts: [{ type: "push", autoPrompt: false }] } },
+          welcomeNotification: {
+            title: "علي_جدو | Ali_jeedo – أخبار مالي",
+            message: "تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱",
+          },
+        });
+        resolve(OneSignal);
+      } catch (e) { resolve(null); }
+    });
+    const s = document.createElement("script");
+    s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+    s.defer = true;
+    s.onerror = () => resolve(null);
+    document.head.appendChild(s);
+  });
+  return oneSignalReady;
+}
+
+async function syncNotifTags() {
+  const OneSignal = await loadOneSignal();
+  if (!OneSignal) return false;
+  const prefs = notifPrefs();
+  const add = {}, remove = [];
+  NOTIF_INTERESTS.forEach((i) => {
+    if (prefs.interests.includes(i)) add["interest_" + i] = "1";
+    else remove.push("interest_" + i);
+  });
+  try {
+    if (Object.keys(add).length) OneSignal.User.addTags(add);
+    if (remove.length) OneSignal.User.removeTags(remove);
+  } catch (e) {}
+  return true;
+}
+
+function initNotifications() {
+  const box = $("#notif-box");
+  if (!box) return;
+  const checks = $$("[data-notif-interest]");
+  const enableBtn = $("#notif-enable");
+  const disableBtn = $("#notif-disable");
+  const iphoneNote = $("#notif-iphone");
+
+  const prefs = notifPrefs();
+  checks.forEach((c) => { c.checked = prefs.interests.includes(c.dataset.notifInterest); });
+  if (iphoneNote && isIPhone() && !isInstalledApp()) iphoneNote.hidden = false;
+  if (disableBtn) disableBtn.hidden = !prefs.enabled;
+  if (prefs.enabled) notifStatus("✅ الإشعارات مفعّلة على هذا الجهاز. يمكنك تغيير اهتماماتك في أي وقت.");
+
+  const readChecks = () => checks.filter((c) => c.checked).map((c) => c.dataset.notifInterest);
+  checks.forEach((c) => c.addEventListener("change", () => {
+    // «كل الأخبار» وحدها تكفي؛ اختيار اهتمام معيّن يلغي «الكل» والعكس.
+    if (c.checked && c.dataset.notifInterest === "all") {
+      checks.forEach((o) => { if (o !== c) o.checked = false; });
+    } else if (c.checked) {
+      checks.forEach((o) => { if (o.dataset.notifInterest === "all") o.checked = false; });
+    }
+    const p = notifPrefs();
+    p.interests = readChecks();
+    saveNotifPrefs(p);
+    if (p.enabled) syncNotifTags();
+  }));
+
+  enableBtn.addEventListener("click", async () => {
+    const interests = readChecks();
+    if (!interests.length) {
+      notifStatus("اختر اهتماماً واحداً على الأقل أولاً، ثم اضغط «فعّل الإشعارات».");
+      return;
+    }
+    const p = notifPrefs();
+    p.interests = interests;
+    saveNotifPrefs(p);
+
+    // آيفون: الإشعارات لا تعمل من تبويب سفاري؛ لا بد من إضافة الموقع للشاشة الرئيسية أولاً.
+    if (isIPhone() && !isInstalledApp()) {
+      if (iphoneNote) {
+        iphoneNote.hidden = false;
+        iphoneNote.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      notifStatus("📱 حفظنا اختياراتك. على آيفون: أضف الموقع إلى الشاشة الرئيسية أولاً (مشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»)، ثم افتحه من أيقونته وفعّل الإشعارات.");
+      return;
+    }
+    if (!ONESIGNAL_APP_ID) {
+      notifStatus("✅ حفظنا اختياراتك على هاتفك. خدمة الإشعارات تُجهَّز الآن وستعمل قريباً بإذن الله، وستصلك الأخبار حسب اهتماماتك.");
+      return;
+    }
+    enableBtn.disabled = true;
+    notifStatus("جارٍ تفعيل الإشعارات… اضغط «السماح» إذا ظهر لك طلب الإذن.");
+    try {
+      const OneSignal = await loadOneSignal();
+      if (!OneSignal) throw new Error("sdk");
+      const granted = await OneSignal.Notifications.requestPermission();
+      if (!granted) {
+        notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
+        return;
+      }
+      try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+      p.enabled = true;
+      saveNotifPrefs(p);
+      await syncNotifTags();
+      if (disableBtn) disableBtn.hidden = false;
+      notifStatus("✅ تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
+    } catch (e) {
+      notifStatus("تعذّر تفعيل الإشعارات الآن. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.");
+    } finally {
+      enableBtn.disabled = false;
+    }
+  });
+
+  if (disableBtn) disableBtn.addEventListener("click", async () => {
+    const p = notifPrefs();
+    p.enabled = false;
+    saveNotifPrefs(p);
+    disableBtn.hidden = true;
+    notifStatus("تم إيقاف الإشعارات على هذا الجهاز. يمكنك تفعيلها متى شئت.");
+    const OneSignal = await loadOneSignal();
+    if (OneSignal) { try { await OneSignal.User.PushSubscription.optOut(); } catch (e) {} }
+  });
+
+  // Returning reader who already enabled: keep OneSignal tags in sync quietly.
+  if (ONESIGNAL_APP_ID && prefs.enabled) syncNotifTags();
+}
+
+// ================= 📲 إضافة المنصة إلى الشاشة الرئيسية =================
+// بطاقة لطيفة غير مضايقة: تظهر بعد ثوانٍ، مرة واحدة في الجلسة، ولا تظهر
+// إذا كان الموقع مثبّتاً أصلاً، وإذا أغلقها القارئ لا تعود إلا بعد 7 أيام.
+(function initInstallCard() {
+  const DISMISSED_KEY = "ali-jeedo-install-dismissed-at";
+  const INSTALLED_KEY = "ali-jeedo-install-installed";
+  const SESSION_KEY = "ali-jeedo-install-shown-session";
+  const QUIET_MS = 7 * 24 * 60 * 60 * 1000; // 7 أيام بعد الإغلاق
+  let installPromptEvent = null;
+
+  // أندرويد/كروم: نحتفظ بطلب التثبيت الحقيقي لاستخدامه عند ضغط «أضفها الآن».
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installPromptEvent = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    try { localStorage.setItem(INSTALLED_KEY, "1"); } catch (e) {}
+    const card = $("#install-card");
+    if (card) card.hidden = true;
+  });
+
+  function shouldShow() {
+    if (isInstalledApp()) return false; // مثبّت أصلاً (standalone)
+    try {
+      if (localStorage.getItem(INSTALLED_KEY) === "1") return false;
+      if (sessionStorage.getItem(SESSION_KEY) === "1") return false; // مرة في الجلسة
+      const dismissedAt = parseInt(localStorage.getItem(DISMISSED_KEY) || "0", 10);
+      if (dismissedAt && Date.now() - dismissedAt < QUIET_MS) return false;
+    } catch (e) {}
+    return true;
+  }
+  function dismiss(card) {
+    card.hidden = true;
+    try { localStorage.setItem(DISMISSED_KEY, String(Date.now())); } catch (e) {}
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const card = $("#install-card");
+    if (!card || !shouldShow()) return;
+    const nowBtn = $("#install-now");
+    const closeBtn = $("#install-close");
+    const steps = $("#install-steps");
+
+    closeBtn.addEventListener("click", () => dismiss(card));
+    nowBtn.addEventListener("click", async () => {
+      // أندرويد/كروم: نافذة التثبيت الحقيقية من المتصفح.
+      if (installPromptEvent) {
+        const promptEvent = installPromptEvent;
+        installPromptEvent = null;
+        promptEvent.prompt();
+        let accepted = false;
+        try { accepted = (await promptEvent.userChoice).outcome === "accepted"; } catch (e) {}
+        if (accepted) {
+          try { localStorage.setItem(INSTALLED_KEY, "1"); } catch (e) {}
+          card.hidden = true;
+        } else {
+          dismiss(card); // رفض الآن: لا نزعجه لأيام
+        }
+        return;
+      }
+      // آيفون: لا توجد نافذة تثبيت تلقائية، نشرح الطريقة باختصار.
+      if (isIPhone()) {
+        steps.innerHTML = "الطريقة سهلة: اضغط زر <b>المشاركة</b> ⬆️ أسفل سفاري، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم <b>«إضافة»</b>. ستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+        steps.hidden = false;
+        return;
+      }
+      // غير ذلك (متصفح لم يعرض طلب التثبيت بعد): إرشاد عام من قائمة المتصفح.
+      steps.innerHTML = "افتح قائمة المتصفح <b>⋮</b> ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>، وستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+      steps.hidden = false;
+    });
+
+    // تظهر بعد ثوانٍ من الدخول حتى يرى القارئ الأخبار أولاً.
+    setTimeout(() => {
+      if (!shouldShow()) return;
+      try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
+      card.hidden = false;
+    }, 4000);
+  });
+})();

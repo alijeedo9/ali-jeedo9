@@ -179,3 +179,41 @@ body.dark .important-title{color:var(--yellow)}
 
 .dhikr-wiggle{animation:dhikrWiggle 1s ease}
 @keyframes dhikrWiggle{0%,100%{transform:none}10%{transform:translateX(8px) scale(1.03)}25%{transform:translateX(-8px) scale(1.03)}40%{transform:translateX(7px)}55%{transform:translateX(-7px)}70%{transform:translateX(5px)}85%{transform:translateX(-5px)}}
+
+/* Malian private press (separate from official news) */
+.badge.press{background:#7a3b00}
+.press-warning{background:#fff3cd;color:#5c4400;border:2px solid var(--gold);border-radius:14px;padding:12px 14px;font-weight:700}
+body.dark .press-warning{background:#3a2f10;color:#ffe9a8}
+.press-links{display:grid;gap:10px;margin:14px 0}
+@media(min-width:700px){.press-links{grid-template-columns:repeat(3,1fr)}}
+.press-links a{display:flex;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--border);border-top:4px solid #7a3b00;border-radius:14px;padding:13px 15px;color:var(--text);text-decoration:none;font-weight:800}
+.press-links small{color:var(--muted);font-weight:400}
+.press-card{border-top:4px solid #7a3b00}
+
+/* 🔔 إشعارات الأخبار */
+.notif-box{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:16px;margin-bottom:14px}
+.notif-box h3{margin-top:0}
+.notif-interests{display:grid;gap:8px;margin:12px 0}
+@media(min-width:700px){.notif-interests{grid-template-columns:repeat(2,1fr)}}
+.notif-interests label{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:11px 13px;font-weight:800;cursor:pointer}
+.notif-interests input[type=checkbox]{width:24px;height:24px;accent-color:var(--green)}
+.notif-iphone{background:#fff3cd;color:#5c4400;border:2px solid var(--gold);border-radius:14px;padding:12px 14px;font-weight:700}
+body.dark .notif-iphone{background:#3a2f10;color:#ffe9a8}
+.notif-btn{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:999px;padding:12px 20px;font:inherit;font-weight:800;cursor:pointer}
+.notif-btn.plain{background:var(--bg);color:var(--text);border-color:var(--border);margin-inline-start:8px}
+.notif-btn:disabled{opacity:.55;cursor:wait}
+.notif-status{font-weight:800;min-height:1.4em}
+
+/* 📲 بطاقة إضافة المنصة إلى الشاشة الرئيسية */
+.install-card{position:fixed;inset-inline:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;max-width:540px;margin-inline:auto;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#063d22,#042f1a 60%,#032412);color:#fff;border:1.5px solid var(--gold);border-radius:20px;padding:14px 16px;box-shadow:0 14px 38px rgba(0,0,0,.42);animation:installUp .55s cubic-bezier(.2,.9,.3,1.15)}
+.install-card[hidden]{display:none}
+@keyframes installUp{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+.install-icon{flex:0 0 auto;width:58px;height:58px;border-radius:15px;border:2px solid var(--gold);object-fit:cover;background:#fff}
+.install-text{flex:1;min-width:0}
+.install-text b{display:block;color:var(--yellow);font-size:1.02rem;line-height:1.45}
+.install-text span{display:block;color:#e8f2e9;font-size:.92rem;line-height:1.55}
+.install-steps{margin:8px 0 0;background:rgba(255,255,255,.1);border:1px solid rgba(212,175,55,.55);border-radius:12px;padding:9px 11px;font-size:.92rem;line-height:1.7;color:#fff}
+.install-now{flex:0 0 auto;background:linear-gradient(135deg,#ffe600,var(--yellow));color:#111;border:2px solid #fff3b0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(0,0,0,.35);white-space:nowrap}
+.install-now:active{transform:scale(.97)}
+.install-close{position:absolute;top:6px;inset-inline-end:8px;width:30px;height:30px;border:none;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:800;cursor:pointer;line-height:1}
+@media(max-width:430px){.install-card{flex-wrap:wrap}.install-now{width:100%}}
