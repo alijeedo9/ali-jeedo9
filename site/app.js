@@ -438,6 +438,11 @@ document.addEventListener("DOMContentLoaded", init);
     "🤲 يا حي يا قيوم برحمتك أستغيث",
   ];
   let i = 0;
+  try {
+    i = (parseInt(localStorage.getItem("ali-jeedo-dhikr-start") || "0", 10) + 1) % adhkar.length;
+    localStorage.setItem("ali-jeedo-dhikr-start", String(i));
+  } catch (e) { i = Math.floor(Math.random() * adhkar.length); }
+  el.textContent = adhkar[i];
   setInterval(() => {
     i = (i + 1) % adhkar.length;
     el.textContent = adhkar[i];
@@ -841,5 +846,7 @@ try {
     if (sb) sb.hidden = false;
     const ob = document.getElementById("owner-add-btn");
     if (ob) ob.hidden = false;
+    const ie = document.getElementById("important-editor");
+    if (ie) ie.hidden = false;
   }
 } catch (e) {}
