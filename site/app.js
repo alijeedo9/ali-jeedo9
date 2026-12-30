@@ -27,7 +27,7 @@ const KIND_LABEL = { official: "مصدر رسمي مالي", malian: "مصدر �
 // 🔔 OneSignal (إشعارات الأخبار): ضع App ID هنا فقط بعد إنشاء حساب OneSignal،
 // مثال: const ONESIGNAL_APP_ID = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";
 // ما دام فارغاً، زر الإشعارات يحفظ اختيارات القارئ على هاتفه ويعرض شرحاً لطيفاً دون كسر أي شيء.
-const ONESIGNAL_APP_ID = "";
+const ONESIGNAL_APP_ID = "d3ffb150-c720-4172-b295-d3ecf6836288";
 let items = [];
 let pressItems = [];   // private Malian newspapers: own tab + mixed into home with a warning badge
 const pressLang = {};  // per-press-card language override: idx -> "ar" | "fr"
