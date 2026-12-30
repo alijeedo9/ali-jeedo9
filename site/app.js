@@ -289,7 +289,7 @@ function openReader(it, keepLang) {
       sb.textContent = labels[i] + " ×" + rates[i];
     });
     showView("reader");
-    requestAnimationFrame(() => { const r = $("#view-reader"); if (r) window.scrollTo({ top: r.offsetTop - 10 }); });
+    requestAnimationFrame(() => requestAnimationFrame(() => { const r = $("#reader-body"); if (r) window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - 70 }); }));
     return;
   }
   const langBar = `<div class="reader-toggle" role="group" aria-label="لغة الخبر">
@@ -319,7 +319,7 @@ function openReader(it, keepLang) {
   const trBtn = $("#reader-translate");
   if (trBtn) trBtn.addEventListener("click", () => translateItem(it, trBtn));
   showView("reader");
-  requestAnimationFrame(() => { const r = $("#view-reader"); if (r) window.scrollTo({ top: r.offsetTop - 10 }); });
+  requestAnimationFrame(() => requestAnimationFrame(() => { const r = $("#reader-body"); if (r) window.scrollTo({ top: r.getBoundingClientRect().top + window.scrollY - 70 }); }));
 }
 
 function showView(name) {
@@ -441,11 +441,12 @@ document.addEventListener("DOMContentLoaded", init);
   setInterval(() => {
     i = (i + 1) % adhkar.length;
     el.textContent = adhkar[i];
+  }, 60000);
+  setInterval(() => {
     el.classList.remove("dhikr-wiggle");
     void el.offsetWidth;
     el.classList.add("dhikr-wiggle");
-    if (navigator.vibrate) navigator.vibrate(30);
-  }, 60000);
+  }, 5000);
 })();
 
 
