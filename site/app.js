@@ -1543,9 +1543,12 @@ function initNotifications() {
 
   // ---- 3) share story as a framed image (owner's brand on every share) ----
   async function shareAsImage(it) {
+    // Owner layout 2026-12-31: brand + headline on top, the story's own
+    // photo large below it filling the green space, link at the bottom.
     const W = 1080, H = 1350;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     c.fillStyle = "#042f1a"; c.fillRect(0, 0, W, H);
     ["#0b6e3c", "#fcd116", "#ce1126"].forEach((col, i) => {
       c.fillStyle = col; c.fillRect(i * W / 3, 0, W / 3, 16);
@@ -1555,22 +1558,23 @@ function initNotifications() {
     c.fillText("علي_جدو | Ali_jeedo", W / 2, 105);
     c.fillStyle = "#ffffff"; c.font = "34px 'Segoe UI', Tahoma, sans-serif";
     c.fillText("أخبار مالي – كل أخبار مالي في مكان واحد", W / 2, 160);
-    let y = 205;
-    if (it.image) {
-      try {
-        const img = await new Promise((res, rej) => {
-          const im = new Image(); im.crossOrigin = "anonymous";
-          im.onload = () => res(im); im.onerror = rej; im.src = it.image;
-        });
-        const ih = 520, iw = W - 110;
-        const scale = Math.max(iw / img.width, ih / img.height);
-        c.save(); c.beginPath(); c.rect(55, y, iw, ih); c.clip();
-        c.drawImage(img, 55 + (iw - img.width * scale) / 2, y + (ih - img.height * scale) / 2,
-          img.width * scale, img.height * scale);
-        c.restore(); y += ih + 45;
-      } catch (e) { y += 30; }
-    }
-    c.fillStyle = "#ffffff"; c.font = "bold 52px 'Segoe UI', Tahoma, sans-serif";
+    // Where the story comes from (owner 2026-12-31): a clear badge
+    // under the brand — Mali, AES ally, Africa, press, important…
+    const countryName = { mali: "🇲🇱 مالي", burkina: "🇧🇫 بوركينا فاسو – دول الساحل AES",
+      niger: "🇳🇪 النيجر – دول الساحل AES", africa: "🌍 أفريقيا" };
+    const origin = it.badgeLabel || countryName[it.country] ||
+      KIND_LABEL[it.sourceKind] || "🇲🇱 مالي";
+    const kind = KIND_LABEL[it.sourceKind] || "";
+    const badgeText = kind && !origin.includes(kind) ? origin + " · " + kind : origin;
+    c.font = "bold 30px 'Segoe UI', Tahoma, sans-serif";
+    const bw = c.measureText(badgeText).width + 56;
+    c.fillStyle = "#0b6e3c";
+    c.beginPath(); c.roundRect((W - bw) / 2, 182, bw, 52, 26); c.fill();
+    c.strokeStyle = "#c9a227"; c.lineWidth = 2; c.stroke();
+    c.fillStyle = "#ffffff";
+    c.fillText(badgeText, W / 2, 218);
+    // Headline first, on top.
+    c.font = "bold 52px 'Segoe UI', Tahoma, sans-serif";
     const words = String(displayTitle(it, null) || "").split(/\s+/);
     const lines = []; let line = "";
     for (const w of words) {
@@ -1578,9 +1582,48 @@ function initNotifications() {
       else line = (line + " " + w).trim();
     }
     if (line) lines.push(line);
-    lines.slice(0, 5).forEach((l) => { c.fillText(l, W / 2, y); y += 72; });
+    let y = 300;
+    lines.slice(0, 4).forEach((l) => { c.fillText(l, W / 2, y); y += 70; });
+    // The story photo fills everything below the headline.
+    const photoTop = y + 15, photoBottom = H - 115;
+    let drew = false;
+    if (it.image) {
+      // Try CORS first (keeps canvas exportable), then a plain load via
+      // fetch->blob; many news sites block one or the other.
+      const loadImg = (src, cors) => new Promise((res, rej) => {
+        const im = new Image();
+        if (cors) im.crossOrigin = "anonymous";
+        im.onload = () => res(im); im.onerror = rej; im.src = src;
+      });
+      let img = null;
+      try { img = await loadImg(it.image, true); } catch (e) {}
+      if (!img) {
+        try {
+          const blob = await (await fetch(it.image)).blob();
+          img = await loadImg(URL.createObjectURL(blob), false);
+        } catch (e) {}
+      }
+      if (img) {
+        const iw = W - 80, ih = photoBottom - photoTop;
+        const scale = Math.max(iw / img.width, ih / img.height);
+        c.save(); c.beginPath(); c.rect(40, photoTop, iw, ih); c.clip();
+        c.drawImage(img, 40 + (iw - img.width * scale) / 2,
+          photoTop + (ih - img.height * scale) / 2,
+          img.width * scale, img.height * scale);
+        c.restore();
+        c.strokeStyle = "#c9a227"; c.lineWidth = 4;
+        c.strokeRect(40, photoTop, iw, ih);
+        drew = true;
+      }
+    }
+    if (!drew) {
+      // No usable photo: centre the headline in the space instead of
+      // leaving a big empty green area.
+      c.fillStyle = "#fcd116"; c.font = "bold 40px 'Segoe UI', Tahoma, sans-serif";
+      c.fillText("🇲🇱 كل أخبار مالي في مكان واحد", W / 2, (photoTop + photoBottom) / 2);
+    }
     c.fillStyle = "#fcd116"; c.font = "32px 'Segoe UI', Tahoma, sans-serif";
-    c.fillText("alijeedo9.github.io/ali-jeedo9", W / 2, H - 60);
+    c.fillText("alijeedo9.github.io/ali-jeedo9", W / 2, H - 55);
     const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
     const file = new File([blob], "ali-jeedo-news.png", { type: "image/png" });
     const text = displayTitle(it, null) + "\nعلي_جدو | Ali_jeedo – أخبار مالي\nhttps://alijeedo9.github.io/ali-jeedo9/";
