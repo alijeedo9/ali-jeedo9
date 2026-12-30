@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -49,6 +49,7 @@
   <button data-view="mali">🇲🇱 اعرف مالي</button>
   <button data-view="official">🏛️ الصفحات الرسمية</button>
   <button data-view="press">📰 صحف مالية</button>
+  <button data-view="aes">🤝 التحالف وأفريقيا</button>
   <button data-view="support">💬 الدعم والتواصل</button>
   <button data-view="settings">⚙️ الإعدادات</button>
 </nav>
@@ -217,6 +218,19 @@
     <div id="press-list" class="news-list"><p class="muted">جارٍ تحميل أخبار الصحف…</p></div>
   </section>
 
+  <!-- AES ALLIES + AFRICA (official sources only) -->
+  <section id="view-aes" class="view">
+    <h2>🤝 دول التحالف وأفريقيا</h2>
+    <p class="muted">أهم أخبار بوركينا فاسو والنيجر، شريكتي مالي في تحالف دول الساحل، من <b>مصادر رسمية فقط</b>: الرئاسة والحكومة ووكالات الأنباء الرسمية. وأخبار أفريقيا عامة من بيانات <b>الاتحاد الأفريقي</b> الرسمية. باختصار، ومن أراد التفصيل يضغط الخبر.</p>
+    <div class="press-links">
+      <a href="https://www.facebook.com/Nigercnsp" target="_blank" rel="noopener"><span>🇳🇪 المجلس الوطني لحماية الوطن – النيجر<br><small>الصفحة الرسمية الموثقة · CNSP</small></span><span>↗</span></a>
+      <a href="https://www.facebook.com/msecubf" target="_blank" rel="noopener"><span>🇧🇫 وزارة أمن بوركينا فاسو<br><small>الصفحة الرسمية الموثقة · MSECU-BF</small></span><span>↗</span></a>
+      <a href="https://www.webtv.aes.ml" target="_blank" rel="noopener"><span>📺 تلفزيون تحالف دول الساحل – Tafouk TV<br><small>القناة الرسمية للتحالف · الموقع الرسمي</small></span><span>↗</span></a>
+    </div>
+    <h3>آخر الأخبار</h3>
+    <div id="aes-list" class="news-list"><p class="muted">جارٍ تحميل أخبار التحالف وأفريقيا…</p></div>
+  </section>
+
   <!-- SUPPORT -->
   <section id="view-support" class="view">
     <h2>💬 الدعم الفني وتواصل معنا</h2>
@@ -325,7 +339,7 @@
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=20"></script>
+<script src="app.js?v=22"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

@@ -21,7 +21,10 @@ body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;
 .hero .fr{margin:0;color:#8a6d00;font-weight:800;text-shadow:0 1px 0 #fff}
 .slogan{margin:2px 0 0;font-weight:800;color:#333;text-shadow:0 1px 0 #fff}
 .snap-btn{margin-inline-start:auto;background:var(--yellow);color:#111;font-weight:800;text-decoration:none;padding:10px 14px;border-radius:14px;white-space:nowrap}
-.ticker{background:var(--dark);color:#fff;padding:6px 16px;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticker{background:var(--dark);color:#fff;padding:6px 0;font-size:.92rem;white-space:nowrap;overflow:hidden}
+.ticker-track{display:inline-flex;white-space:nowrap;animation:tickerMove 40s linear infinite;will-change:transform}
+.ticker:hover .ticker-track,.ticker:active .ticker-track{animation-play-state:paused}
+@keyframes tickerMove{from{transform:translateX(0)}to{transform:translateX(50%)}}
 .tabs{position:sticky;top:0;z-index:10;display:flex;gap:6px;overflow-x:auto;background:var(--card);border-bottom:2px solid var(--gold);padding:8px}
 .tabs button{flex:0 0 auto;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}
 .tabs button.active{background:var(--dark);color:var(--yellow);border-color:var(--gold)}
@@ -217,3 +220,14 @@ body.dark .notif-iphone{background:#3a2f10;color:#ffe9a8}
 .install-now:active{transform:scale(.97)}
 .install-close{position:absolute;top:6px;inset-inline-end:8px;width:30px;height:30px;border:none;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:800;cursor:pointer;line-height:1}
 @media(max-width:430px){.install-card{flex-wrap:wrap}.install-now{width:100%}}
+
+/* Pull-to-refresh indicator (owner request 2026-12-30) */
+#pull-refresh{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translate(-50%,-56px);opacity:0;z-index:70;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#063d22,#042f1a);color:#fff;border:1.5px solid var(--gold);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.35);pointer-events:none;transition:opacity .18s ease}
+#pull-refresh .pull-refresh-icon{display:inline-block;font-size:18px;line-height:1;color:var(--gold)}
+#pull-refresh.spinning .pull-refresh-icon{animation:pullSpin .8s linear infinite}
+@keyframes pullSpin{to{transform:rotate(360deg)}}
+
+/* AES allies + Africa tab (owner request 2026-12-30) */
+.badge.aes{background:#0b6e3c}
+.badge.africa{background:#8a6d1a}
+.aes-card{border-top:4px solid #0b6e3c}

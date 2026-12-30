@@ -22,7 +22,7 @@ const OFFICIAL_PAGES = [
   ["التلفزيون الرسمي ORTM (الموقع)", "ORTM", "https://www.ortm.ml"],
 ];
 
-const KIND_LABEL = { official: "مصدر رسمي مالي", malian: "مصدر مالي", external: "مصدر خارجي", press: "صحيفة خاصة – ليست رسمية" };
+const KIND_LABEL = { official: "مصدر رسمي مالي", malian: "مصدر مالي", external: "مصدر خارجي", press: "صحيفة خاصة – ليست رسمية", aes: "مصدر رسمي – دولة تحالف", africa: "الاتحاد الأفريقي – رسمي" };
 
 // 🔔 OneSignal (إشعارات الأخبار): ضع App ID هنا فقط بعد إنشاء حساب OneSignal،
 // مثال: const ONESIGNAL_APP_ID = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx";
@@ -31,6 +31,8 @@ const ONESIGNAL_APP_ID = "d3ffb150-c720-4172-b295-d3ecf6836288";
 let items = [];
 let pressItems = [];   // private Malian newspapers: own tab + mixed into home with a warning badge
 const pressLang = {};  // per-press-card language override: idx -> "ar" | "fr"
+let aesItems = [];     // AES allies (Burkina/Niger, official only) + Africa (AU official): own tab
+const aesLang = {};    // per-AES-card language override: idx -> "ar" | "fr"
 let readerReturn = "home";
 let activeCat = "all";
 let settings = JSON.parse(localStorage.getItem("ali-jeedo-settings") || "{}");
@@ -48,9 +50,16 @@ function wantAr(it, override) {
 function displayTitle(it, override) {
   return wantAr(it, override) && it.titleAr ? it.titleAr : it.title;
 }
+function shortSummary(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (t.length <= 220) return t;
+  const cut = t.slice(0, 220);
+  const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("؟ "), cut.lastIndexOf("! "));
+  return (end > 90 ? cut.slice(0, end + 1) : cut.trim()) + " …";
+}
 function displaySnippet(it, override) {
-  if (wantAr(it, override) && it.bodyAr) return it.bodyAr.slice(0, 600);
-  return it.snippet || "";
+  if (wantAr(it, override) && it.bodyAr) return shortSummary(it.bodyAr);
+  return shortSummary(it.snippet || it.body || "");
 }
 function displayBody(it, override) {
   if (wantAr(it, override) && it.bodyAr) return it.bodyAr;
@@ -295,6 +304,50 @@ function renderPress() {
   bindLikeShare("#press-list", (id) => pressItems.find((x) => (x.id || x.url) === id));
 }
 
+// --- AES allies + Africa: official sources only, own tab, brief cards ---
+function renderAes() {
+  const box = $("#aes-list");
+  if (!box) return;
+  if (!aesItems.length) {
+    box.innerHTML = '<p class="muted">لا أخبار محملة حالياً. ستظهر هنا بعد أول تحديث.</p>';
+    return;
+  }
+  const flag = { burkina: "🇧🇫 بوركينا فاسو", niger: "🇳🇪 النيجر", africa: "🌍 أفريقيا" };
+  box.innerHTML = aesItems.map((it, idx) => {
+    const ar = isArShown(it, aesLang[idx]);
+    const toggle = `<button class="card-listen card-translate" data-aes-toggle="${idx}" type="button">${ar ? "🇫🇷 الأصل" : "🌐 الترجمة العربية"}</button>`;
+    return `<article class="card aes-card" data-aes-idx="${idx}" tabindex="0" role="button" aria-label="${esc(displayTitle(it, aesLang[idx]))}">
+      <div class="meta"><span class="badge ${esc(it.sourceKind)}">${esc(flag[it.country] || "")} · ${KIND_LABEL[it.sourceKind] || ""}</span>
+      <span>${esc(it.source)}</span><span>🕐 ${esc(fmtDate(it.publishedAt))}</span>
+      ${ar ? '<span class="tr-badge">🌐 مترجم إلى العربية</span>' : ""}</div>
+      <h3 dir="auto" class="${ar ? "" : "fr-text"}">${esc(displayTitle(it, aesLang[idx]))}</h3>
+      <p class="snippet ${ar ? "" : "fr-text"}" dir="auto">${esc(displaySnippet(it, aesLang[idx]))}</p>
+      <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-aes-listen="${idx}" type="button">🔊 استمع للخبر</button>${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
+  }).join("");
+  $$("#aes-list .card").forEach((c) => {
+    const open = () => openReader(aesItems[Number(c.dataset.aesIdx)], false, "aes");
+    c.addEventListener("click", open);
+    c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  });
+  $$("#aes-list [data-aes-listen]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(b.dataset.aesListen);
+      speakItem(aesItems[idx], aesLang[idx], b);
+    });
+  });
+  $$("#aes-list [data-aes-toggle]").forEach((b) => {
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const idx = Number(b.dataset.aesToggle);
+      if (!isArShown(aesItems[idx], aesLang[idx]) && !aesItems[idx].titleAr) { translateItem(aesItems[idx], b); return; }
+      aesLang[idx] = isArShown(aesItems[idx], aesLang[idx]) ? "fr" : "ar";
+      renderAes();
+    });
+  });
+  bindLikeShare("#aes-list", (id) => aesItems.find((x) => (x.id || x.url) === id));
+}
+
 function paragraphs(text) {
   const sentences = String(text || "").split(/(?<=[.!?…؟])\s+/).filter(Boolean);
   const paras = [];
@@ -398,14 +451,20 @@ function saveSettings() {
   applySettings();
   renderNews();
   renderPress();
+  renderAes();
   renderImportant();
 }
-function loadNewsTickerOnly() {
-  if (items.length) {
-    $("#ticker").textContent =
-      "🔴 " + items.filter((i) => i.sourceKind !== "press").slice(0, 3).map((i) => displayTitle(i)).join("  •  ");
-  }
+function setTicker() {
+  const heads = items.filter((i) => i.sourceKind !== "press").slice(0, 8)
+    .map((i) => displayTitle(i)).filter(Boolean);
+  const el = $("#ticker");
+  if (!el || !heads.length) return;
+  const line = heads.map((h) => "🔴 " + h).join("   •   ") + "   •   ";
+  el.innerHTML = '<div class="ticker-track"><span>' + esc(line) + '</span><span aria-hidden="true">' + esc(line) + "</span></div>";
+  const track = el.querySelector(".ticker-track");
+  if (track) track.style.animationDuration = Math.max(28, line.length / 2.2) + "s";
 }
+function loadNewsTickerOnly() { setTicker(); }
 
 async function loadNews() {
   try {
@@ -424,19 +483,21 @@ async function loadNews() {
     items.sort((a, b) =>
       String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
     items.forEach((it) => { it.id = it.id || it.url; loadCachedTranslation(it); });
+    aesItems = (data.aesItems || []).slice().sort((a, b) =>
+      String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    aesItems.forEach((it) => { it.id = it.id || it.url; loadCachedTranslation(it); });
     const withAr = items.filter(hasAr).length;
     $("#updated").textContent = data.generatedAt
       ? `آخر تحديث للأخبار: ${fmtDate(data.generatedAt)} · ${items.length} خبراً${pressItems.length ? ` منها ${pressItems.length} من صحف خاصة` : ""} · ${withAr} مترجماً إلى العربية`
       : "";
-    $("#ticker").textContent = items.length
-      ? "🔴 " + items.filter((i) => i.sourceKind !== "press").slice(0, 3).map((i) => displayTitle(i)).join("  •  ")
-      : "";
+    setTicker();
   } catch (e) {
     $("#news-list").innerHTML = '<p class="muted">تعذّر تحميل الأخبار. تحقق من اتصالك ثم حدّث الصفحة.</p>';
     return;
   }
   renderNews();
   renderPress();
+  renderAes();
 }
 
 function init() {
@@ -1163,4 +1224,80 @@ function initNotifications() {
       card.hidden = false;
     }, 4000);
   });
+})();
+
+// Pull-to-refresh (owner request 2026-12-30): installed app has no browser
+// pull gesture, so pulling down at the top refetches news + important items
+// in place — followers see newly added items without closing the app.
+// Additive only: no existing feature or layout is touched.
+(function () {
+  const THRESHOLD = 72; // px of pull needed to trigger a refresh
+  let startY = null, pulling = false, refreshing = false, indicator = null;
+
+  function ensureIndicator() {
+    if (indicator) return indicator;
+    indicator = document.createElement("div");
+    indicator.id = "pull-refresh";
+    indicator.setAttribute("aria-hidden", "true");
+    indicator.innerHTML = '<span class="pull-refresh-icon">↻</span><span class="pull-refresh-text">اسحب للتحديث</span>';
+    document.body.appendChild(indicator);
+    return indicator;
+  }
+  function setPull(px, ready) {
+    const el = ensureIndicator();
+    const shown = Math.min(px, THRESHOLD + 28);
+    el.style.transform = "translate(-50%," + (shown - 56) + "px)";
+    el.style.opacity = px > 8 ? "1" : "0";
+    el.querySelector(".pull-refresh-icon").style.transform =
+      "rotate(" + Math.min(px * 3, 300) + "deg)";
+    el.querySelector(".pull-refresh-text").textContent =
+      ready ? "اترك للتحديث" : "اسحب للتحديث";
+  }
+  function hide() {
+    if (!indicator) return;
+    indicator.style.transform = "translate(-50%,-56px)";
+    indicator.style.opacity = "0";
+    indicator.classList.remove("spinning");
+  }
+  async function refresh() {
+    refreshing = true;
+    const el = ensureIndicator();
+    el.classList.add("spinning");
+    el.querySelector(".pull-refresh-text").textContent = "جارٍ التحديث…";
+    el.style.transform = "translate(-50%,14px)";
+    el.style.opacity = "1";
+    try { await Promise.all([loadNews(), loadImportant()]); } catch (e) {}
+    el.querySelector(".pull-refresh-text").textContent = "تم التحديث ✓";
+    setTimeout(() => { hide(); refreshing = false; }, 650);
+  }
+
+  document.addEventListener("touchstart", (e) => {
+    if (refreshing || window.scrollY > 0 || e.touches.length !== 1) {
+      startY = null; return;
+    }
+    startY = e.touches[0].clientY; pulling = false;
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (startY === null || refreshing) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 0 || window.scrollY > 0) { if (pulling) { hide(); pulling = false; } return; }
+    pulling = true;
+    setPull(dy * 0.55, dy * 0.55 >= THRESHOLD);
+  }, { passive: true });
+
+  function end() {
+    if (startY === null) return;
+    const wasPulling = pulling;
+    const dy = lastDy;
+    startY = null; pulling = false; lastDy = 0;
+    if (wasPulling && dy * 0.55 >= THRESHOLD && !refreshing) refresh();
+    else hide();
+  }
+  let lastDy = 0;
+  document.addEventListener("touchmove", (e) => {
+    if (startY !== null) lastDy = e.touches[0].clientY - startY;
+  }, { passive: true });
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", end, { passive: true });
 })();
