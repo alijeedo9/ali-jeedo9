@@ -1719,42 +1719,50 @@ function initNotifications() {
   document.addEventListener("DOMContentLoaded", () => setTimeout(schedulePaint, 1200));
 })();
 
-// ===== Reader back: floating button + edge swipe (owner 2026-12-30) =====
+// ===== Reader back: floating button + swipe (owner 2026-12-30/31) =====
 // Reading to the end of a story should not force scrolling back up.
+// Swipe works from EITHER edge and from anywhere on the story, in the
+// direction that matches the reader's phone, so it never feels broken.
 (function () {
   const backBtn = document.querySelector("#reader-back");
-  if (!backBtn) return;
+  const readerView = document.querySelector("#view-reader");
+  if (!backBtn || !readerView) return;
   const fab = document.createElement("button");
   fab.type = "button";
   fab.id = "reader-fab";
   fab.textContent = "→ عودة إلى الأخبار";
   fab.hidden = true;
   document.body.appendChild(fab);
-  fab.addEventListener("click", () => backBtn.click());
-  const readerView = document.querySelector("#view-reader");
-  const syncFab = () => {
-    fab.hidden = !(readerView && readerView.classList.contains("active"));
-  };
+  const goBack = () => backBtn.click();
+  fab.addEventListener("click", goBack);
+  const inReader = () => readerView.classList.contains("active");
+  const syncFab = () => { fab.hidden = !inReader(); };
   new MutationObserver(syncFab).observe(readerView, { attributes: true, attributeFilter: ["class"] });
+  setInterval(syncFab, 800);
   syncFab();
-  // Swipe back from the edge that matches the reader's own phone:
-  // right-to-left phones (Arabic) swipe in from the right edge,
-  // left-to-right phones from the left edge, like native apps.
   const rtlPhone = /^(ar|fa|ur|he|ps|sd|ug|yi)/i.test(navigator.language || "") ||
     document.documentElement.dir === "rtl";
-  let startX = null, startY = null;
+  let startX = null, startY = null, startT = 0;
   document.addEventListener("touchstart", (e) => {
-    if (fab.hidden || !e.touches.length) { startX = null; return; }
-    const t = e.touches[0];
-    const atEdge = rtlPhone ? t.clientX > window.innerWidth - 28 : t.clientX < 28;
-    if (atEdge) { startX = t.clientX; startY = t.clientY; }
-    else startX = null;
+    if (!inReader() || e.touches.length !== 1) { startX = null; return; }
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startT = Date.now();
   }, { passive: true });
   document.addEventListener("touchend", (e) => {
-    if (startX === null || fab.hidden || !e.changedTouches.length) return;
+    if (startX === null || !inReader() || !e.changedTouches.length) return;
     const t = e.changedTouches[0];
-    const dx = t.clientX - startX, dy = Math.abs(t.clientY - startY);
-    if (dy < 70 && (rtlPhone ? dx < -70 : dx > 70)) backBtn.click();
+    const dx = t.clientX - startX;
+    const dy = Math.abs(t.clientY - startY);
+    const dt = Date.now() - startT;
+    // A clear horizontal swipe: Arabic phones swipe right-to-left
+    // (finger moves left), other phones left-to-right. Accept the
+    // opposite too when it starts at that screen edge, so a reader
+    // who swipes the way their phone taught them always goes back.
+    const mainSwipe = rtlPhone ? dx < -60 : dx > 60;
+    const edgeSwipe = (startX > window.innerWidth - 40 && dx < -60) ||
+      (startX < 40 && dx > 60);
+    if (dy < 80 && dt < 900 && (mainSwipe || edgeSwipe)) goBack();
     startX = null;
   }, { passive: true });
 })();
