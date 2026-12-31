@@ -626,7 +626,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=9").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=10").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -1237,24 +1237,28 @@ function initNotifications() {
         Promise.resolve(pr).catch(() => null),
         new Promise((res) => setTimeout(() => res(null), ms)),
       ]);
-      let native = ("Notification" in window) ? Notification.permission : null;
+      let native = ("Notification" in window) ? Notification.permission : "none";
+      notifStatus("الخطوة 1 من 3: إذن الهاتف الآن: " + native + " …");
       if (native === "default") {
-        native = await withTimeout(Notification.requestPermission(), 15000);
+        native = await withTimeout(Notification.requestPermission(), 20000);
+        notifStatus("الخطوة 1 من 3: نتيجة طلب الإذن: " + native);
       }
       if (native === "denied") {
         notifStatus("الإشعارات مرفوضة في إعدادات هاتفك لهذه المنصة. فعّلها من إعدادات آيفون ← الإشعارات ← Ali Jeedo، ثم ارجع واضغط «فعّل الإشعارات».");
         return;
       }
+      notifStatus("الخطوة 2 من 3: الاتصال بخدمة الإشعارات…");
       let OneSignal = await loadOneSignal();
       if (!OneSignal) OneSignal = await loadOneSignal();
       if (!OneSignal) throw new Error("sdk");
+      notifStatus("الخطوة 3 من 3: تسجيل هاتفك في الخدمة…");
       const granted = native === "granted" ||
-        await withTimeout(OneSignal.Notifications.requestPermission(), 15000);
+        await withTimeout(OneSignal.Notifications.requestPermission(), 20000);
       if (!granted) {
         notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
         return;
       }
-      try { await Promise.race([OneSignal.User.PushSubscription.optIn(), new Promise((r) => setTimeout(r, 15000))]); } catch (e) {}
+      try { await Promise.race([OneSignal.User.PushSubscription.optIn(), new Promise((r) => setTimeout(r, 20000))]); } catch (e) {}
       p.enabled = true;
       saveNotifPrefs(p);
       await syncNotifTags();
