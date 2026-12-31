@@ -626,7 +626,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=6").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=7").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -1144,7 +1144,7 @@ function loadOneSignal() {
         });
         clearTimeout(timer);
         resolve(OneSignal);
-      } catch (e) { clearTimeout(timer); oneSignalReady = null; resolve(null); }
+      } catch (e) { clearTimeout(timer); oneSignalReady = null; window.__notifError = String(e && e.message || e); resolve(null); }
     });
     const s = document.createElement("script");
     s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
@@ -1245,7 +1245,8 @@ function initNotifications() {
       if (disableBtn) disableBtn.hidden = false;
       notifStatus("✅ تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
     } catch (e) {
-      notifStatus("تعذّر تفعيل الإشعارات الآن. أغلق المنصة وافتحها من أيقونتها على الشاشة الرئيسية، وتأكد من اتصالك بالإنترنت، ثم اضغط «فعّل الإشعارات» مرة أخرى.");
+      notifStatus("تعذّر تفعيل الإشعارات الآن. أغلق المنصة وافتحها من أيقونتها على الشاشة الرئيسية، وتأكد من اتصالك بالإنترنت، ثم اضغط «فعّل الإشعارات» مرة أخرى." +
+        (window.__notifError ? " (" + window.__notifError.slice(0, 160) + ")" : ""));
     } finally {
       enableBtn.disabled = false;
     }
@@ -1602,9 +1603,7 @@ function initNotifications() {
     // The story photo fills everything below the headline.
     const photoTop = y + 15, photoBottom = H - 115;
     let drew = false;
-    const strikes = /ضربات|غارات|frappes|bombardement/i.test(
-      String(displayTitle(it, null) || "") + " " + String(it.title || ""));
-    const photoSrc = strikes ? "assets/fama-helicopter.jpg" : it.image;
+    const photoSrc = it.image;
     if (photoSrc) {
       // Try CORS first (keeps canvas exportable), then a plain load via
       // fetch->blob; many news sites block one or the other.
