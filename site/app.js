@@ -1085,16 +1085,37 @@ fetch("https://alijeedo.goatcounter.com/counter/TOTAL.json")
   })
   .catch(() => {});
 
+function revealOwnerTools() {
+  const sb = document.getElementById("stats-box");
+  if (sb) sb.hidden = false;
+  const ob = document.getElementById("owner-add-btn");
+  if (ob) ob.hidden = false;
+  const ie = document.getElementById("important-editor");
+  if (ie) ie.hidden = false;
+}
 try {
-  if (localStorage.getItem("ali-jeedo-gh-token")) {
-    const sb = document.getElementById("stats-box");
-    if (sb) sb.hidden = false;
-    const ob = document.getElementById("owner-add-btn");
-    if (ob) ob.hidden = false;
-    const ie = document.getElementById("important-editor");
-    if (ie) ie.hidden = false;
-  }
+  if (localStorage.getItem("ali-jeedo-gh-token")) revealOwnerTools();
 } catch (e) {}
+// Owner unlock (2026-12-31): the publishing key lives in the storage of
+// the copy where it was pasted (Safari vs home-screen app are separate
+// on iPhone), so the owner tools can vanish in the other copy with no
+// way back. Tapping the AJ logo 5 times quickly reveals the editor so
+// the key can be pasted once there; publishing still needs the key.
+(function () {
+  let taps = 0, timer = null;
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest(".owner-avatar")) return;
+    taps += 1;
+    clearTimeout(timer);
+    timer = setTimeout(() => { taps = 0; }, 2500);
+    if (taps >= 5) {
+      taps = 0;
+      revealOwnerTools();
+      showView("settings");
+      setTimeout(() => document.getElementById("important-editor")?.scrollIntoView({ behavior: "smooth" }), 80);
+    }
+  });
+})();
 
 // ================= 🔔 إشعارات الأخبار (OneSignal) =================
 // القارئ يختار اهتماماته وتُحفظ على هاتفه، وتُرسل إلى OneSignal كوسوم (Tags)
