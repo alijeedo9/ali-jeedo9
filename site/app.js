@@ -626,7 +626,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=7").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=8").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -1144,7 +1144,13 @@ function loadOneSignal() {
         });
         clearTimeout(timer);
         resolve(OneSignal);
-      } catch (e) { clearTimeout(timer); oneSignalReady = null; window.__notifError = String(e && e.message || e); resolve(null); }
+      } catch (e) {
+        clearTimeout(timer);
+        // Already initialised is success, not failure (owner phone
+        // 2026-12-31: "SDK already initialized" blocked enabling).
+        if (/already initialized/i.test(String(e && e.message || e))) { resolve(OneSignal); return; }
+        oneSignalReady = null; window.__notifError = String(e && e.message || e); resolve(null);
+      }
     });
     const s = document.createElement("script");
     s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
