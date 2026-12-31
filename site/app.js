@@ -541,7 +541,7 @@ function showView(name) {
 }
 
 function applySettings() {
-  document.body.classList.toggle("dark", !!settings.dark);
+  if (!settings.darkAuto) document.body.classList.toggle("dark", !!settings.dark);
   document.documentElement.style.setProperty("--font", (settings.font || 16) + "px");
   $("#set-dark").checked = !!settings.dark;
   $("#set-font").value = String(settings.font || 16);
@@ -617,7 +617,7 @@ function init() {
   }));
   $("#search").addEventListener("input", renderNews);
   $("#reader-back").addEventListener("click", () => { showView(readerReturn); if (readerReturn === "home") requestAnimationFrame(() => window.scrollTo({ top: homeScrollY })); });
-  $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; saveSettings(); });
+  $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; settings.darkAuto = false; saveSettings(); const a = $("#set-dark-auto"); if (a) a.checked = false; });
   $("#set-font").addEventListener("change", (e) => { settings.font = Number(e.target.value); saveSettings(); });
   $("#set-external").addEventListener("change", (e) => { settings.external = e.target.checked; saveSettings(); });
   const setAr = $("#set-arabic");
@@ -1791,13 +1791,16 @@ function initNotifications() {
   // ---- 5) auto night mode (follows the phone) ----
   function applyAutoDark() {
     const auto = $q("#set-dark-auto");
+    if (settings.darkAuto === undefined) settings.darkAuto = true;
     if (settings.darkAuto) {
-      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const h = new Date().getHours();
+      const dark = h >= 19 || h < 6;
       document.body.classList.toggle("dark", dark);
       const manual = $q("#set-dark"); if (manual) manual.checked = dark;
     }
     if (auto) auto.checked = !!settings.darkAuto;
   }
+  setInterval(applyAutoDark, 60000);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyAutoDark);
   document.addEventListener("change", (e) => {
     if (e.target.id === "set-dark-auto") {
