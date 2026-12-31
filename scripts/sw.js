@@ -1,4 +1,8 @@
-const CACHE = "ali-jeedo-v4-20261230";
+// Owner rule: every renewal reaches everyone immediately, even readers
+// who installed the platform on their home screen. Network-first with
+// no-store for the app shell, so a new version is never held back by
+// an old cache; cache is only an offline fallback.
+const CACHE = "ali-jeedo-v13-20261231";
 const SHELL = [
   ".", "index.html", "styles.css", "app.js", "manifest.webmanifest",
   "assets/icon-192.png", "assets/icon-512.png", "assets/frame.jpg", "assets/owner.jpg"
@@ -19,22 +23,8 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
-  // news.json: network first so headlines stay fresh, cache as offline fallback
-  if (url.pathname.endsWith("news.json")) {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-          return res;
-        })
-        .catch(() => caches.match(e.request))
-    );
-    return;
-  }
-  // shell: network first so updates reach readers, cache as offline fallback
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-store" })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));

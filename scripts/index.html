@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=15">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -80,7 +80,14 @@
         <button data-cat="society">مجتمع وثقافة</button>
       </div>
     </div>
+    <div class="cats" id="archive-cats" role="tablist" aria-label="أرشيف الأخبار بالأيام">
+      <button data-day="all" class="active">🗂️ كل الأيام</button>
+      <button data-day="0">اليوم</button>
+      <button data-day="1">أمس</button>
+      <button data-day="2">قبل أمس</button>
+    </div>
     <p class="updated" id="updated"></p>
+    <p style="text-align:center;margin:4px 0 10px"><button type="button" id="share-platform" style="background:#0b6e3f;color:#fff;border:1px solid #d4af37;border-radius:999px;padding:7px 16px;font-size:14px;font-weight:700">↗️ شارك المنصة مع من تحب</button></p>
     <section id="breaking-box" class="breaking-box" hidden></section>
     <section id="daily-box" class="daily-box" hidden></section>
     <section id="mostread-box" class="mostread-box" hidden></section>
@@ -244,6 +251,11 @@
       <a class="contact wa" href="https://wa.me/22399679541" target="_blank" rel="noopener">💬 واتساب<br><b>أرسل رأيك أو نقدك</b></a>
       <a class="contact snap" href="https://snapchat.com/t/rTGkRoa3" target="_blank" rel="noopener">👻 سناب شات<br><b>أضفني لمعرفة المزيد · Ali_jeedo</b></a>
     </div>
+    <h3>🇲🇱 من نحن</h3>
+    <p><b>علي_جدو | Ali_jeedo</b> منصة أخبار مالية مستقلة، شعارها: <b>كل أخبار مالي في مكان واحد</b>.</p>
+    <p>ننقل أخبار مالي من مصادرها الرسمية والمالية المعتمدة أولاً، وننسب كل خبر إلى مصدره مع رابط الأصل، ونترجمها إلى العربية حتى تصل إلى كل قارئ. والصحف الخاصة موسومة عندنا بأنها ليست رسمية.</p>
+    <p>مالي اليوم تستعيد سيادتها وكرامتها بقيادة فخامة الرئيس <b>عاصمي غويتا</b>، وحكومته تعمل وجيشها الباسل يضحي، ونحن ننقل إنجازاتهم وبطولاتهم كما هي، لأن مالي تستحق أن تُروى قصتها بصوت أبنائها.</p>
+    <p>هدفنا أن يعرف القارئ ما يجري في مالي كما هو، من مصدره، دون زيادة ولا نقصان. <b>مالي أولاً، ومالي دائماً 🇲🇱</b></p>
     <h3>للإعلان والشراكات</h3>
     <p class="muted">إعلان داخل المنصة، منشور ممول موسوم بوضوح، ترويج على سناب شات، ورعاية وشراكات — التواصل على الرقم نفسه.</p>
     <img class="frame-img" src="assets/frame.jpg" alt="إطار علي_جدو – أخبار مالي" loading="lazy">
@@ -344,7 +356,7 @@
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=31"></script>
+<script src="app.js?v=51"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

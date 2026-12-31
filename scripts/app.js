@@ -35,6 +35,7 @@ let aesItems = [];     // AES allies (Burkina/Niger, official only) + Africa (AU
 const aesLang = {};    // per-AES-card language override: idx -> "ar" | "fr"
 let readerReturn = "home";
 let activeCat = "all";
+let activeDay = "all";
 let settings = JSON.parse(localStorage.getItem("ali-jeedo-settings") || "{}");
 // News is mostly French; show the Arabic translation by default.
 if (settings.showAr === undefined) settings.showAr = true;
@@ -200,6 +201,12 @@ function visibleItems() {
   return items.filter((it) => {
     if (it.sourceKind === "external" && !settings.external) return false;
     if (activeCat !== "all" && it.category !== activeCat) return false;
+    if (activeDay !== "all") {
+      const d = new Date(it.publishedAt); if (isNaN(d)) return false;
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      const diff = Math.floor((start - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      if (diff !== Number(activeDay)) return false;
+    }
     if (q && !(it.title + " " + (it.titleAr || "") + " " + it.snippet + " "
       + (it.bodyAr || "") + " " + it.source).toLowerCase().includes(q)) return false;
     return true;
@@ -626,7 +633,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=4").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=12").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -634,6 +641,13 @@ function init() {
       setInterval(() => reg.update(), 15 * 60 * 1000);
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) reg.update();
+      });
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (reloaded || sessionStorage.getItem("aj-reloaded")) return;
+        reloaded = true;
+        sessionStorage.setItem("aj-reloaded", "1");
+        location.reload();
       });
       reg.addEventListener("updatefound", () => {
         const nw = reg.installing;
@@ -1071,16 +1085,37 @@ fetch("https://alijeedo.goatcounter.com/counter/TOTAL.json")
   })
   .catch(() => {});
 
+function revealOwnerTools() {
+  const sb = document.getElementById("stats-box");
+  if (sb) sb.hidden = false;
+  const ob = document.getElementById("owner-add-btn");
+  if (ob) ob.hidden = false;
+  const ie = document.getElementById("important-editor");
+  if (ie) ie.hidden = false;
+}
 try {
-  if (localStorage.getItem("ali-jeedo-gh-token")) {
-    const sb = document.getElementById("stats-box");
-    if (sb) sb.hidden = false;
-    const ob = document.getElementById("owner-add-btn");
-    if (ob) ob.hidden = false;
-    const ie = document.getElementById("important-editor");
-    if (ie) ie.hidden = false;
-  }
+  if (localStorage.getItem("ali-jeedo-gh-token")) revealOwnerTools();
 } catch (e) {}
+// Owner unlock (2026-12-31): the publishing key lives in the storage of
+// the copy where it was pasted (Safari vs home-screen app are separate
+// on iPhone), so the owner tools can vanish in the other copy with no
+// way back. Tapping the AJ logo 5 times quickly reveals the editor so
+// the key can be pasted once there; publishing still needs the key.
+(function () {
+  let taps = 0, timer = null;
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest || !e.target.closest(".owner-avatar")) return;
+    taps += 1;
+    clearTimeout(timer);
+    timer = setTimeout(() => { taps = 0; }, 2500);
+    if (taps >= 5) {
+      taps = 0;
+      revealOwnerTools();
+      showView("settings");
+      setTimeout(() => document.getElementById("important-editor")?.scrollIntoView({ behavior: "smooth" }), 80);
+    }
+  });
+})();
 
 // ================= 🔔 إشعارات الأخبار (OneSignal) =================
 // القارئ يختار اهتماماته وتُحفظ على هاتفه، وتُرسل إلى OneSignal كوسوم (Tags)
@@ -1116,6 +1151,7 @@ function loadOneSignal() {
   if (!ONESIGNAL_APP_ID) return Promise.resolve(null);
   if (oneSignalReady) return oneSignalReady;
   oneSignalReady = new Promise((resolve) => {
+    const timer = setTimeout(() => { oneSignalReady = null; resolve(null); }, 20000);
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async (OneSignal) => {
       try {
@@ -1134,13 +1170,20 @@ function loadOneSignal() {
             message: "تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱",
           },
         });
+        clearTimeout(timer);
         resolve(OneSignal);
-      } catch (e) { resolve(null); }
+      } catch (e) {
+        clearTimeout(timer);
+        // Already initialised is success, not failure (owner phone
+        // 2026-12-31: "SDK already initialized" blocked enabling).
+        if (/already initialized/i.test(String(e && e.message || e))) { resolve(OneSignal); return; }
+        oneSignalReady = null; window.__notifError = String(e && e.message || e); resolve(null);
+      }
     });
     const s = document.createElement("script");
     s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
     s.defer = true;
-    s.onerror = () => resolve(null);
+    s.onerror = () => { clearTimeout(timer); oneSignalReady = null; resolve(null); };
     document.head.appendChild(s);
   });
   return oneSignalReady;
@@ -1216,21 +1259,42 @@ function initNotifications() {
     enableBtn.disabled = true;
     notifStatus("جارٍ تفعيل الإشعارات… اضغط «السماح» إذا ظهر لك طلب الإذن.");
     try {
-      const OneSignal = await loadOneSignal();
+      // iPhone: the permission prompt must follow the tap directly,
+      // with no waiting in between, or it never appears.
+      const withTimeout = (pr, ms) => Promise.race([
+        Promise.resolve(pr).catch(() => null),
+        new Promise((res) => setTimeout(() => res(null), ms)),
+      ]);
+      let native = ("Notification" in window) ? Notification.permission : "none";
+      if (native === "default") {
+        native = await withTimeout(Notification.requestPermission(), 20000);
+      }
+      if (native === "denied") {
+        notifStatus("الإشعارات مرفوضة في إعدادات هاتفك لهذه المنصة. فعّلها من إعدادات آيفون ← الإشعارات ← Ali Jeedo، ثم ارجع واضغط «فعّل الإشعارات».");
+        return;
+      }
+      let OneSignal = await loadOneSignal();
+      if (!OneSignal) OneSignal = await loadOneSignal();
       if (!OneSignal) throw new Error("sdk");
-      const granted = await OneSignal.Notifications.requestPermission();
+      const granted = native === "granted" ||
+        await withTimeout(OneSignal.Notifications.requestPermission(), 20000);
       if (!granted) {
         notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
         return;
       }
-      try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
       p.enabled = true;
       saveNotifPrefs(p);
-      await syncNotifTags();
       if (disableBtn) disableBtn.hidden = false;
       notifStatus("✅ تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
+      // Registration finishes quietly in the background; the reader
+      // never waits for it (owner 2026-12-31: enabling felt slow).
+      (async () => {
+        try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+        syncNotifTags();
+      })();
     } catch (e) {
-      notifStatus("تعذّر تفعيل الإشعارات الآن. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.");
+      notifStatus("تعذّر تفعيل الإشعارات الآن. أغلق المنصة وافتحها من أيقونتها على الشاشة الرئيسية، وتأكد من اتصالك بالإنترنت، ثم اضغط «فعّل الإشعارات» مرة أخرى." +
+        (window.__notifError ? " (" + window.__notifError.slice(0, 160) + ")" : ""));
     } finally {
       enableBtn.disabled = false;
     }
@@ -1246,6 +1310,9 @@ function initNotifications() {
     if (OneSignal) { try { await OneSignal.User.PushSubscription.optOut(); } catch (e) {} }
   });
 
+  // Preload the SDK now so the enable tap works immediately (iPhone
+  // requires the permission prompt to follow the tap directly).
+  if (ONESIGNAL_APP_ID) loadOneSignal();
   // Returning reader who already enabled: keep OneSignal tags in sync quietly.
   if (ONESIGNAL_APP_ID && prefs.enabled) syncNotifTags();
 }
@@ -1445,9 +1512,10 @@ function initNotifications() {
     if (!box) return;
     const saved = savedIds().map(findStory).filter(Boolean);
     if (!saved.length) { box.hidden = true; box.innerHTML = ""; return; }
-    box.hidden = false;
-    box.innerHTML = "<h3>🔖 محفوظاتي</h3>" + saved.map((it) =>
+    const html = "<h3>🔖 محفوظاتي</h3>" + saved.map((it) =>
       `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><span>${escH(displayTitle(it, null))}</span><small>${escH(it.source || "")}</small></button>`).join("");
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
   }
   function bindOpen(box) {
@@ -1486,9 +1554,10 @@ function initNotifications() {
     const list = ranked.length ? ranked
       : items.filter((i) => i.sourceKind === "official").slice(0, 5);
     if (!list.length) { box.hidden = true; return; }
-    box.hidden = false;
-    box.innerHTML = "<h3>🔥 الأكثر قراءة اليوم</h3>" + list.map((it, i) =>
+    const html = "<h3>🔥 الأكثر قراءة اليوم</h3>" + list.map((it, i) =>
       `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><b class="rank">${i + 1}</b><span>${escH(displayTitle(it, null))}</span></button>`).join("");
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
   }
 
@@ -1499,9 +1568,14 @@ function initNotifications() {
     const fresh = items.find((i) => i.sourceKind === "official" && i.publishedAt &&
       (Date.now() - new Date(i.publishedAt)) < 2 * 3600 * 1000);
     if (!fresh) { box.hidden = true; box.innerHTML = ""; return; }
-    box.hidden = false;
-    box.innerHTML = `<button type="button" class="breaking-row" data-open="${escH(fresh.id || fresh.url)}">
-      <span class="breaking-badge">🔴 عاجل</span><span>${escH(displayTitle(fresh, null))}</span></button>`;
+    const html = `<button type="button" data-open="${escH(fresh.id || fresh.url)}"
+      style="display:block;width:100%;text-align:start;background:#fff;border:2px solid #ce1126;border-radius:18px;padding:0;overflow:hidden;cursor:pointer;font:inherit">
+      ${fresh.image ? `<span style="display:block;position:relative"><img src="${escH(fresh.image)}" alt="" style="width:100%;height:210px;object-fit:cover;display:block"><span class="breaking-badge" style="position:absolute;top:10px;inset-inline-start:10px">🔴 عاجل</span></span>` : `<span class="breaking-badge">🔴 عاجل</span>`}
+      <span style="display:block;padding:12px 14px;font-size:20px;font-weight:900;line-height:1.5;color:#0a2819">${escH(displayTitle(fresh, null))}</span>
+      <span style="display:block;padding:0 14px 12px;color:#0b6e3f;font-weight:700">${escH(fresh.source || "")}</span>
+    </button>`;
+    if (box.dataset.html === html) return;
+    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
   }
 
@@ -1510,33 +1584,39 @@ function initNotifications() {
     const box = $q("#daily-box");
     if (!box || box.dataset.done) return;
     box.dataset.done = "1";
-    const parts = [];
+    let prayer = "", chips = [];
     try {
       const r = await fetch("https://api.aladhan.com/v1/timingsByCity?city=Bamako&country=Mali&method=3");
       const t = (await r.json()).data.timings;
-      parts.push(`🕌 صلاة باماكو: الفجر ${t.Fajr} · الظهر ${t.Dhuhr} · العصر ${t.Asr} · المغرب ${t.Maghrib} · العشاء ${t.Isha}`);
+      prayer = `🕌 باماكو: الفجر ${t.Fajr} · الظهر ${t.Dhuhr} · العصر ${t.Asr} · المغرب ${t.Maghrib} · العشاء ${t.Isha}`;
     } catch (e) {}
     try {
       const g = await (await fetch("https://api.gold-api.com/price/XAU")).json();
-      if (g.price) parts.push(`🥇 الذهب: ${Math.round(g.price).toLocaleString("en")} دولار للأونصة`);
+      if (g.price) chips.push(`🥇 الذهب ${Math.round(g.price).toLocaleString("en")}$`);
     } catch (e) {}
     try {
       const fx = await (await fetch("https://open.er-api.com/v6/latest/USD")).json();
       if (fx.rates && fx.rates.XOF) {
-        parts.push(`💵 الدولار = ${Math.round(fx.rates.XOF)} فرنك سيفا`);
-        if (fx.rates.SAR) parts.push(`🇸🇦 الريال السعودي = ${Math.round(fx.rates.XOF / fx.rates.SAR)} فرنك سيفا`);
+        chips.push(`💵 الدولار ${Math.round(fx.rates.XOF)} فرنك`);
+        if (fx.rates.SAR) chips.push(`🇸🇦 الريال ${Math.round(fx.rates.XOF / fx.rates.SAR)} فرنك`);
       }
     } catch (e) {}
-    if (!parts.length) { box.hidden = true; return; }
+    if (!prayer && !chips.length) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = parts.map((p) => `<div class="daily-row">${escH(p)}</div>`).join("");
+    box.innerHTML =
+      (prayer ? `<div class="daily-prayer">${escH(prayer)}</div>` : "") +
+      (chips.length ? `<div class="daily-chips">${chips.map((c) =>
+        `<span class="daily-chip">${escH(c)}</span>`).join("")}</div>` : "");
   }
 
   // ---- 3) share story as a framed image (owner's brand on every share) ----
   async function shareAsImage(it) {
+    // Owner layout 2026-12-31: brand + headline on top, the story's own
+    // photo large below it filling the green space, link at the bottom.
     const W = 1080, H = 1350;
     const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     const c = cv.getContext("2d");
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
     c.fillStyle = "#042f1a"; c.fillRect(0, 0, W, H);
     ["#0b6e3c", "#fcd116", "#ce1126"].forEach((col, i) => {
       c.fillStyle = col; c.fillRect(i * W / 3, 0, W / 3, 16);
@@ -1546,22 +1626,23 @@ function initNotifications() {
     c.fillText("علي_جدو | Ali_jeedo", W / 2, 105);
     c.fillStyle = "#ffffff"; c.font = "34px 'Segoe UI', Tahoma, sans-serif";
     c.fillText("أخبار مالي – كل أخبار مالي في مكان واحد", W / 2, 160);
-    let y = 205;
-    if (it.image) {
-      try {
-        const img = await new Promise((res, rej) => {
-          const im = new Image(); im.crossOrigin = "anonymous";
-          im.onload = () => res(im); im.onerror = rej; im.src = it.image;
-        });
-        const ih = 520, iw = W - 110;
-        const scale = Math.max(iw / img.width, ih / img.height);
-        c.save(); c.beginPath(); c.rect(55, y, iw, ih); c.clip();
-        c.drawImage(img, 55 + (iw - img.width * scale) / 2, y + (ih - img.height * scale) / 2,
-          img.width * scale, img.height * scale);
-        c.restore(); y += ih + 45;
-      } catch (e) { y += 30; }
-    }
-    c.fillStyle = "#ffffff"; c.font = "bold 52px 'Segoe UI', Tahoma, sans-serif";
+    // Where the story comes from (owner 2026-12-31): a clear badge
+    // under the brand — Mali, AES ally, Africa, press, important…
+    const countryName = { mali: "🇲🇱 مالي", burkina: "🇧🇫 بوركينا فاسو – دول الساحل AES",
+      niger: "🇳🇪 النيجر – دول الساحل AES", africa: "🌍 أفريقيا" };
+    const origin = it.badgeLabel || countryName[it.country] ||
+      KIND_LABEL[it.sourceKind] || "🇲🇱 مالي";
+    const kind = KIND_LABEL[it.sourceKind] || "";
+    const badgeText = kind && !origin.includes(kind) ? origin + " · " + kind : origin;
+    c.font = "bold 30px 'Segoe UI', Tahoma, sans-serif";
+    const bw = c.measureText(badgeText).width + 56;
+    c.fillStyle = "#0b6e3c";
+    c.beginPath(); c.roundRect((W - bw) / 2, 182, bw, 52, 26); c.fill();
+    c.strokeStyle = "#c9a227"; c.lineWidth = 2; c.stroke();
+    c.fillStyle = "#ffffff";
+    c.fillText(badgeText, W / 2, 218);
+    // Headline first, on top.
+    c.font = "bold 52px 'Segoe UI', Tahoma, sans-serif";
     const words = String(displayTitle(it, null) || "").split(/\s+/);
     const lines = []; let line = "";
     for (const w of words) {
@@ -1569,9 +1650,55 @@ function initNotifications() {
       else line = (line + " " + w).trim();
     }
     if (line) lines.push(line);
-    lines.slice(0, 5).forEach((l) => { c.fillText(l, W / 2, y); y += 72; });
+    let y = 300;
+    lines.slice(0, 4).forEach((l) => { c.fillText(l, W / 2, y); y += 70; });
+    // The story photo fills everything below the headline.
+    const photoTop = y + 15, photoBottom = H - 115;
+    let drew = false;
+    const photoSrc = it.image;
+    if (photoSrc) {
+      // Try CORS first (keeps canvas exportable), then a plain load via
+      // fetch->blob; many news sites block one or the other.
+      const loadImg = (src, cors) => new Promise((res, rej) => {
+        const im = new Image();
+        if (cors) im.crossOrigin = "anonymous";
+        im.onload = () => res(im); im.onerror = rej; im.src = src;
+      });
+      let img = null;
+      try { img = await loadImg(photoSrc, true); } catch (e) {}
+      if (!img && /^https?:\/\//.test(photoSrc)) {
+        try {
+          img = await loadImg("https://images.weserv.nl/?url=" +
+            encodeURIComponent(photoSrc.replace(/^https?:\/\//, "")) + "&w=1200", true);
+        } catch (e) {}
+      }
+      if (!img) {
+        try {
+          const blob = await (await fetch(photoSrc)).blob();
+          img = await loadImg(URL.createObjectURL(blob), false);
+        } catch (e) {}
+      }
+      if (img) {
+        const iw = W - 80, ih = photoBottom - photoTop;
+        const scale = Math.max(iw / img.width, ih / img.height);
+        c.save(); c.beginPath(); c.rect(40, photoTop, iw, ih); c.clip();
+        c.drawImage(img, 40 + (iw - img.width * scale) / 2,
+          photoTop + (ih - img.height * scale) / 2,
+          img.width * scale, img.height * scale);
+        c.restore();
+        c.strokeStyle = "#c9a227"; c.lineWidth = 4;
+        c.strokeRect(40, photoTop, iw, ih);
+        drew = true;
+      }
+    }
+    if (!drew) {
+      // No usable photo: centre the headline in the space instead of
+      // leaving a big empty green area.
+      c.fillStyle = "#fcd116"; c.font = "bold 40px 'Segoe UI', Tahoma, sans-serif";
+      c.fillText("🇲🇱 كل أخبار مالي في مكان واحد", W / 2, (photoTop + photoBottom) / 2);
+    }
     c.fillStyle = "#fcd116"; c.font = "32px 'Segoe UI', Tahoma, sans-serif";
-    c.fillText("alijeedo9.github.io/ali-jeedo9", W / 2, H - 60);
+    c.fillText("alijeedo9.github.io/ali-jeedo9", W / 2, H - 55);
     const blob = await new Promise((res) => cv.toBlob(res, "image/png"));
     const file = new File([blob], "ali-jeedo-news.png", { type: "image/png" });
     const text = displayTitle(it, null) + "\nعلي_جدو | Ali_jeedo – أخبار مالي\nhttps://alijeedo9.github.io/ali-jeedo9/";
@@ -1595,8 +1722,11 @@ function initNotifications() {
   });
 
   // Add save + framed-share buttons to every card, and count reads.
+  let btnTimer = null;
   const observer = new MutationObserver(() => {
-    document.querySelectorAll(".card[data-idx], .card[data-press-idx], .card[data-aes-idx]")
+    clearTimeout(btnTimer);
+    btnTimer = setTimeout(() => {
+    document.querySelectorAll(".card[data-idx], .card[data-press-idx], .card[data-aes-idx]:not([data-extra-btns])")
       .forEach((card) => {
         if (card.dataset.extraBtns) return;
         const foot = card.querySelector(".card-foot");
@@ -1610,6 +1740,7 @@ function initNotifications() {
         const id = it.id || it.url;
         foot.insertAdjacentHTML("beforeend", saveBtn(id));
       });
+    }, 250);
   });
   observer.observe(document.body, { childList: true, subtree: true });
   document.addEventListener("click", (e) => {
@@ -1640,14 +1771,98 @@ function initNotifications() {
     }
   });
 
-  // Paint everything once news arrive (and after pull-to-refresh).
+  // Paint once news arrive; debounced and self-disconnecting so the
+  // page never repaints in a loop (owner report 2026-12-30: very slow).
   const paintAll = () => { paintUpdated(); paintBreaking(); paintMostRead(); paintSaved(); paintDaily(); applyAutoDark(); };
-  const newsObserver = new MutationObserver(() => {
-    if (items.length && !generatedAt) {
-      fetch("news.json", { cache: "no-cache" }).then((r) => r.json())
-        .then((d) => { generatedAt = d.generatedAt; paintAll(); }).catch(() => paintAll());
-    } else if (items.length) paintAll();
-  });
+  let paintTimer = null, paintedFor = "";
+  const schedulePaint = () => {
+    if (!items.length) return;
+    const key = items.length + ":" + (items[0] && (items[0].id || items[0].url));
+    if (key === paintedFor) return;
+    clearTimeout(paintTimer);
+    paintTimer = setTimeout(() => {
+      paintedFor = key;
+      if (!generatedAt) {
+        fetch("news.json", { cache: "no-cache" }).then((r) => r.json())
+          .then((d) => { generatedAt = d.generatedAt; paintAll(); }).catch(() => paintAll());
+      } else paintAll();
+    }, 600);
+  };
+  const newsObserver = new MutationObserver(schedulePaint);
   newsObserver.observe(document.body, { childList: true, subtree: true });
-  document.addEventListener("DOMContentLoaded", () => setTimeout(paintAll, 1200));
+  setTimeout(() => newsObserver.disconnect(), 30000);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(schedulePaint, 1200));
+})();
+
+// ===== Reader back: floating button + swipe (owner 2026-12-30/31) =====
+// Reading to the end of a story should not force scrolling back up.
+// Edge swipe back like native apps, matched to the reader's phone.
+(function () {
+  const backBtn = document.querySelector("#reader-back");
+  const readerView = document.querySelector("#view-reader");
+  if (!backBtn || !readerView) return;
+  const fab = document.createElement("button");
+  fab.type = "button";
+  fab.id = "reader-fab";
+  fab.textContent = "→ عودة إلى الأخبار";
+  // Inline styles: the button must show even if a stylesheet is cached
+  // old on the reader's phone (owner screenshot 2026-12-31: no button).
+  fab.style.cssText = "position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));" +
+    "z-index:9999;background:#042f1a;color:#fff;border:2px solid #c9a227;border-radius:999px;" +
+    "padding:12px 20px;font:inherit;font-weight:800;font-size:1rem;" +
+    "box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer;display:none";
+  document.body.appendChild(fab);
+  const goBack = () => backBtn.click();
+  fab.addEventListener("click", goBack);
+  const inReader = () => readerView.classList.contains("active");
+  const syncFab = () => { fab.style.display = inReader() ? "block" : "none"; };
+  new MutationObserver(syncFab).observe(readerView, { attributes: true, attributeFilter: ["class"] });
+  setInterval(syncFab, 800);
+  syncFab();
+  // Swipe back exactly like native apps, matched to the reader's phone:
+  // Arabic (RTL) phones swipe in from the RIGHT edge moving left;
+  // other (LTR) phones swipe in from the LEFT edge moving right.
+  const rtlPhone = /^(ar|fa|ur|he|ps|sd|ug|yi)/i.test(navigator.language || "") ||
+    document.documentElement.dir === "rtl";
+  let startX = null, startY = null, startT = 0;
+  document.addEventListener("touchstart", (e) => {
+    if (!inReader() || e.touches.length !== 1) { startX = null; return; }
+    const t = e.touches[0];
+    const atEdge = rtlPhone ? t.clientX > window.innerWidth - 45 : t.clientX < 45;
+    if (!atEdge) { startX = null; return; }
+    startX = t.clientX;
+    startY = t.clientY;
+    startT = Date.now();
+  }, { passive: true });
+  document.addEventListener("touchend", (e) => {
+    if (startX === null || !inReader() || !e.changedTouches.length) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = Math.abs(t.clientY - startY);
+    const dt = Date.now() - startT;
+    const inward = rtlPhone ? dx < -55 : dx > 55;
+    if (inward && dy < 90 && dt < 1000) goBack();
+    startX = null;
+  }, { passive: true });
+})();
+
+// Archive by day + share the platform itself (owner approved 2026-12-31).
+(function () {
+  document.querySelectorAll("#archive-cats button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#archive-cats button").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      activeDay = b.dataset.day;
+      renderNews();
+    });
+  });
+  const sp = document.getElementById("share-platform");
+  if (sp) sp.addEventListener("click", async () => {
+    const text = "🇲🇱 علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد\nhttps://alijeedo9.github.io/";
+    try { await navigator.share({ title: "Ali Jeedo – أخبار مالي", text }); }
+    catch (e) {
+      try { await navigator.clipboard.writeText(text); sp.textContent = "✅ نُسخ رابط المنصة"; }
+      catch (err) {}
+    }
+  });
 })();
