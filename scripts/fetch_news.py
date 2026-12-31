@@ -308,6 +308,30 @@ def fetch(source):
     return items
 
 
+def fetch_page_image(url):
+    """Some feeds (AIB, press) send no image; take og:image or the first
+    article photo from the story page itself (owner rule 2026-12-31:
+    the story photo is always added)."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            page = resp.read(600000).decode("utf-8", "ignore")
+    except Exception:
+        return None
+    # Dated article uploads first: og:image is sometimes a generic map.
+    for m in re.finditer(r'https?://[^"\' ]+wp-content/uploads/20\d\d/\d\d/[^"\' ]+\.(?:jpg|jpeg|png)', page):
+        u = m.group(0)
+        if "logo" not in u.lower() and "cropped" not in u.lower() and "-150x" not in u and "carte" not in u.lower():
+            return u
+    for pat in (r'property="og:image"[^>]+content="([^"]+)"',
+                r'content="([^"]+)"[^>]+property="og:image"',
+                r'name="twitter:image"[^>]+content="([^"]+)"'):
+        m = re.search(pat, page)
+        if m:
+            return html.unescape(m.group(1))
+    return None
+
+
 def main():
     out_path = Path(__file__).resolve().parent.parent / "site" / "news.json"
     all_items, seen, report = [], set(), []
@@ -375,6 +399,18 @@ def main():
     # items only, so press never pushes official/Malian news out.
     home_items = sorted(all_items + press_items,
                         key=lambda x: x["publishedAt"] or "", reverse=True)
+
+    # Fill missing story photos from the article pages (capped).
+    filled = 0
+    for it in home_items + aes_items:
+        if filled >= 150:
+            break
+        if not it.get("image"):
+            img = fetch_page_image(it["url"])
+            if img:
+                it["image"] = img
+                filled += 1
+    report.append(f"images filled from article pages: {filled}")
 
     reuse = load_previous_translations(out_path)
     translator = Translator()
