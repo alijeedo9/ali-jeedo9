@@ -626,7 +626,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=8").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=9").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -1233,18 +1233,28 @@ function initNotifications() {
     try {
       // iPhone: the permission prompt must follow the tap directly,
       // with no waiting in between, or it never appears.
-      let native = null;
-      try { native = await Notification.requestPermission(); } catch (e) {}
+      const withTimeout = (pr, ms) => Promise.race([
+        Promise.resolve(pr).catch(() => null),
+        new Promise((res) => setTimeout(() => res(null), ms)),
+      ]);
+      let native = ("Notification" in window) ? Notification.permission : null;
+      if (native === "default") {
+        native = await withTimeout(Notification.requestPermission(), 15000);
+      }
+      if (native === "denied") {
+        notifStatus("الإشعارات مرفوضة في إعدادات هاتفك لهذه المنصة. فعّلها من إعدادات آيفون ← الإشعارات ← Ali Jeedo، ثم ارجع واضغط «فعّل الإشعارات».");
+        return;
+      }
       let OneSignal = await loadOneSignal();
       if (!OneSignal) OneSignal = await loadOneSignal();
       if (!OneSignal) throw new Error("sdk");
       const granted = native === "granted" ||
-        await OneSignal.Notifications.requestPermission();
+        await withTimeout(OneSignal.Notifications.requestPermission(), 15000);
       if (!granted) {
         notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
         return;
       }
-      try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
+      try { await Promise.race([OneSignal.User.PushSubscription.optIn(), new Promise((r) => setTimeout(r, 15000))]); } catch (e) {}
       p.enabled = true;
       saveNotifPrefs(p);
       await syncNotifTags();

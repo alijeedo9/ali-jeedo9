@@ -2,7 +2,7 @@
 // who installed the platform on their home screen. Network-first with
 // no-store for the app shell, so a new version is never held back by
 // an old cache; cache is only an offline fallback.
-const CACHE = "ali-jeedo-v8-20261231";
+const CACHE = "ali-jeedo-v9-20261231";
 const SHELL = [
   ".", "index.html", "styles.css", "app.js", "manifest.webmanifest",
   "assets/icon-192.png", "assets/icon-512.png", "assets/frame.jpg", "assets/owner.jpg"
