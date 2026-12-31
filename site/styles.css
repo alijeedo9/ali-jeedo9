@@ -261,3 +261,14 @@ body.dark .notif-iphone{background:#3a2f10;color:#ffe9a8}
 
 /* Floating reader back button, always reachable (owner 2026-12-30) */
 #reader-fab{position:fixed;inset-inline-start:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;background:var(--dark);color:#fff;border:1.5px solid var(--gold);border-radius:999px;padding:10px 18px;font:inherit;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}
+
+/* Entry tidy (owner 2026-12-31): calmer spacing, clearer headlines,
+   neat cards on arrival; nothing else changed. */
+.view.active{padding:2px 2px 18px}
+.cats{padding:2px 0 6px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.updated{margin:6px 2px 2px}
+.news-list{gap:14px}
+.card{border-radius:18px;padding:15px;box-shadow:0 2px 10px rgba(4,47,26,.07)}
+.card h3{font-size:1.14rem;line-height:1.55;margin:8px 0 6px}
+.card img{border-radius:12px}

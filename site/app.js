@@ -35,6 +35,7 @@ let aesItems = [];     // AES allies (Burkina/Niger, official only) + Africa (AU
 const aesLang = {};    // per-AES-card language override: idx -> "ar" | "fr"
 let readerReturn = "home";
 let activeCat = "all";
+let activeDay = "all";
 let settings = JSON.parse(localStorage.getItem("ali-jeedo-settings") || "{}");
 // News is mostly French; show the Arabic translation by default.
 if (settings.showAr === undefined) settings.showAr = true;
@@ -200,6 +201,12 @@ function visibleItems() {
   return items.filter((it) => {
     if (it.sourceKind === "external" && !settings.external) return false;
     if (activeCat !== "all" && it.category !== activeCat) return false;
+    if (activeDay !== "all") {
+      const d = new Date(it.publishedAt); if (isNaN(d)) return false;
+      const start = new Date(); start.setHours(0, 0, 0, 0);
+      const diff = Math.floor((start - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+      if (diff !== Number(activeDay)) return false;
+    }
     if (q && !(it.title + " " + (it.titleAr || "") + " " + it.snippet + " "
       + (it.bodyAr || "") + " " + it.source).toLowerCase().includes(q)) return false;
     return true;
@@ -626,7 +633,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=11").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=12").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -1540,8 +1547,12 @@ function initNotifications() {
     const fresh = items.find((i) => i.sourceKind === "official" && i.publishedAt &&
       (Date.now() - new Date(i.publishedAt)) < 2 * 3600 * 1000);
     if (!fresh) { box.hidden = true; box.innerHTML = ""; return; }
-    const html = `<button type="button" class="breaking-row" data-open="${escH(fresh.id || fresh.url)}">
-      <span class="breaking-badge">🔴 عاجل</span><span>${escH(displayTitle(fresh, null))}</span></button>`;
+    const html = `<button type="button" data-open="${escH(fresh.id || fresh.url)}"
+      style="display:block;width:100%;text-align:start;background:#fff;border:2px solid #ce1126;border-radius:18px;padding:0;overflow:hidden;cursor:pointer;font:inherit">
+      ${fresh.image ? `<span style="display:block;position:relative"><img src="${escH(fresh.image)}" alt="" style="width:100%;height:210px;object-fit:cover;display:block"><span class="breaking-badge" style="position:absolute;top:10px;inset-inline-start:10px">🔴 عاجل</span></span>` : `<span class="breaking-badge">🔴 عاجل</span>`}
+      <span style="display:block;padding:12px 14px;font-size:20px;font-weight:900;line-height:1.5;color:#0a2819">${escH(displayTitle(fresh, null))}</span>
+      <span style="display:block;padding:0 14px 12px;color:#0b6e3f;font-weight:700">${escH(fresh.source || "")}</span>
+    </button>`;
     if (box.dataset.html === html) return;
     box.dataset.html = html; box.hidden = false; box.innerHTML = html;
     bindOpen(box);
@@ -1812,4 +1823,25 @@ function initNotifications() {
     if (inward && dy < 90 && dt < 1000) goBack();
     startX = null;
   }, { passive: true });
+})();
+
+// Archive by day + share the platform itself (owner approved 2026-12-31).
+(function () {
+  document.querySelectorAll("#archive-cats button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll("#archive-cats button").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      activeDay = b.dataset.day;
+      renderNews();
+    });
+  });
+  const sp = document.getElementById("share-platform");
+  if (sp) sp.addEventListener("click", async () => {
+    const text = "🇲🇱 علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد\nhttps://alijeedo9.github.io/";
+    try { await navigator.share({ title: "Ali Jeedo – أخبار مالي", text }); }
+    catch (e) {
+      try { await navigator.clipboard.writeText(text); sp.textContent = "✅ نُسخ رابط المنصة"; }
+      catch (err) {}
+    }
+  });
 })();
