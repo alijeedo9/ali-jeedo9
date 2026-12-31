@@ -255,8 +255,13 @@ function speakItem(it, override, btn, rate) {
     .replace(/\s*[-–—]\s*/g, "، ")
     .replace(/\s+/g, " ").trim();
   const text = clean(displayTitle(it, override)) + ". " + clean(displayBody(it, override));
-  const chunks = (text.match(/[^.!?…؟]+[.!?…؟]?/g) || [text])
-    .map((c) => c.trim()).filter((c) => c.length > 1);
+  // Short pieces (~10 words) so a speed change while listening
+  // applies within a second or two, not after a long sentence.
+  const chunks = [];
+  (text.match(/[^.!?…؟،,;؛:]+[.!?…؟،,;؛:]?/g) || [text]).forEach((part) => {
+    const words = part.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i += 10) chunks.push(words.slice(i, i + 10).join(" "));
+  });
   // Pick the BEST voice the reader's phone offers (owner: high quality).
   // Prefer enhanced/premium/neural voices, then the right dialect.
   const pickVoice = () => {
