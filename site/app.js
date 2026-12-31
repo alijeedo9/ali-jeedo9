@@ -626,7 +626,7 @@ function init() {
   });
 
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("sw.js?v=5").then((reg) => {
+    navigator.serviceWorker.register("sw.js?v=6").then((reg) => {
       // Owner rule 2026-12-30: every renewal must reach everyone, even
       // readers who installed the platform on their home screen. Check
       // for a new version on every open and every 15 minutes.
@@ -1225,10 +1225,15 @@ function initNotifications() {
     enableBtn.disabled = true;
     notifStatus("جارٍ تفعيل الإشعارات… اضغط «السماح» إذا ظهر لك طلب الإذن.");
     try {
+      // iPhone: the permission prompt must follow the tap directly,
+      // with no waiting in between, or it never appears.
+      let native = null;
+      try { native = await Notification.requestPermission(); } catch (e) {}
       let OneSignal = await loadOneSignal();
       if (!OneSignal) OneSignal = await loadOneSignal();
       if (!OneSignal) throw new Error("sdk");
-      const granted = await OneSignal.Notifications.requestPermission();
+      const granted = native === "granted" ||
+        await OneSignal.Notifications.requestPermission();
       if (!granted) {
         notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
         return;
@@ -1256,6 +1261,9 @@ function initNotifications() {
     if (OneSignal) { try { await OneSignal.User.PushSubscription.optOut(); } catch (e) {} }
   });
 
+  // Preload the SDK now so the enable tap works immediately (iPhone
+  // requires the permission prompt to follow the tap directly).
+  if (ONESIGNAL_APP_ID) loadOneSignal();
   // Returning reader who already enabled: keep OneSignal tags in sync quietly.
   if (ONESIGNAL_APP_ID && prefs.enabled) syncNotifTags();
 }
@@ -1594,7 +1602,10 @@ function initNotifications() {
     // The story photo fills everything below the headline.
     const photoTop = y + 15, photoBottom = H - 115;
     let drew = false;
-    if (it.image) {
+    const strikes = /ضربات|غارات|frappes|bombardement/i.test(
+      String(displayTitle(it, null) || "") + " " + String(it.title || ""));
+    const photoSrc = strikes ? "assets/fama-helicopter.jpg" : it.image;
+    if (photoSrc) {
       // Try CORS first (keeps canvas exportable), then a plain load via
       // fetch->blob; many news sites block one or the other.
       const loadImg = (src, cors) => new Promise((res, rej) => {
@@ -1603,10 +1614,16 @@ function initNotifications() {
         im.onload = () => res(im); im.onerror = rej; im.src = src;
       });
       let img = null;
-      try { img = await loadImg(it.image, true); } catch (e) {}
+      try { img = await loadImg(photoSrc, true); } catch (e) {}
+      if (!img && /^https?:\/\//.test(photoSrc)) {
+        try {
+          img = await loadImg("https://images.weserv.nl/?url=" +
+            encodeURIComponent(photoSrc.replace(/^https?:\/\//, "")) + "&w=1200", true);
+        } catch (e) {}
+      }
       if (!img) {
         try {
-          const blob = await (await fetch(it.image)).blob();
+          const blob = await (await fetch(photoSrc)).blob();
           img = await loadImg(URL.createObjectURL(blob), false);
         } catch (e) {}
       }
