@@ -1230,7 +1230,19 @@ function initNotifications() {
     const p = notifPrefs();
     p.interests = readChecks();
     saveNotifPrefs(p);
-    if (p.enabled) syncNotifTags();
+    // Changing interests while notifications are on applies at once
+    // to the new choice (owner 2026-12-31), no need to enable again.
+    if (p.enabled) {
+      notifStatus("جارٍ حفظ اختيارك الجديد…");
+      (async () => {
+        const OneSignal = await loadOneSignal();
+        if (OneSignal) { try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {} }
+        const ok = await syncNotifTags();
+        notifStatus(ok
+          ? "✅ تم حفظ اختيارك. ستصلك الإشعارات حسب اهتماماتك الجديدة 🇲🇱"
+          : "حُفظ اختيارك على هاتفك، وسيثبت عند خدمة الإشعارات عند فتح المنصة مرة أخرى.");
+      })();
+    }
   }));
 
   enableBtn.addEventListener("click", async () => {
@@ -1282,16 +1294,25 @@ function initNotifications() {
         notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
         return;
       }
+      // Confirm the subscription really registered before claiming
+      // success (owner 2026-12-31: success showed, no push arrived).
+      notifStatus("جارٍ تسجيل هاتفك في خدمة الإشعارات… لحظات.");
+      let subError = "";
+      try { await withTimeout(OneSignal.User.PushSubscription.optIn(), 20000); }
+      catch (e) { subError = String(e && e.message || e); }
+      await syncNotifTags();
+      const sub = OneSignal.User && OneSignal.User.PushSubscription;
+      const subId = sub && sub.id;
+      const optedIn = !!(sub && sub.optedIn);
+      if (!subId || !optedIn) {
+        notifStatus("⚠️ الإذن موجود لكن تسجيل الهاتف لم يكتمل بعد. اترك المنصة مفتوحة دقيقة ثم اضغط «فعّل الإشعارات» مرة أخرى." +
+          (subError ? " (" + subError.slice(0, 120) + ")" : ""));
+        return;
+      }
       p.enabled = true;
       saveNotifPrefs(p);
       if (disableBtn) disableBtn.hidden = false;
-      notifStatus("✅ تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
-      // Registration finishes quietly in the background; the reader
-      // never waits for it (owner 2026-12-31: enabling felt slow).
-      (async () => {
-        try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
-        syncNotifTags();
-      })();
+      notifStatus("✅ تم تفعيل الإشعارات وسُجّل هاتفك. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
     } catch (e) {
       notifStatus("تعذّر تفعيل الإشعارات الآن. أغلق المنصة وافتحها من أيقونتها على الشاشة الرئيسية، وتأكد من اتصالك بالإنترنت، ثم اضغط «فعّل الإشعارات» مرة أخرى." +
         (window.__notifError ? " (" + window.__notifError.slice(0, 160) + ")" : ""));
