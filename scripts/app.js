@@ -255,8 +255,13 @@ function speakItem(it, override, btn, rate) {
     .replace(/\s*[-–—]\s*/g, "، ")
     .replace(/\s+/g, " ").trim();
   const text = clean(displayTitle(it, override)) + ". " + clean(displayBody(it, override));
-  const chunks = (text.match(/[^.!?…؟]+[.!?…؟]?/g) || [text])
-    .map((c) => c.trim()).filter((c) => c.length > 1);
+  // Short pieces (~10 words) so a speed change while listening
+  // applies within a second or two, not after a long sentence.
+  const chunks = [];
+  (text.match(/[^.!?…؟،,;؛:]+[.!?…؟،,;؛:]?/g) || [text]).forEach((part) => {
+    const words = part.trim().split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i += 10) chunks.push(words.slice(i, i + 10).join(" "));
+  });
   // Pick the BEST voice the reader's phone offers (owner: high quality).
   // Prefer enhanced/premium/neural voices, then the right dialect.
   const pickVoice = () => {
@@ -278,18 +283,25 @@ function speakItem(it, override, btn, rate) {
   let voice = pickVoice();
   speakingIdx = speakKey;
   btn.textContent = "⏹ إيقاف الصوت"; btn.classList.add("speaking");
+  // Speak sentence by sentence, reading the CURRENT speed for each
+  // one, so the reader can speed up or slow down while listening
+  // and it applies from the next sentence (owner 2026-12-31).
   const speakAll = () => {
-    chunks.forEach((chunk, i) => {
-      const u = new SpeechSynthesisUtterance(chunk);
+    let i = 0;
+    const next = () => {
+      if (speakingIdx !== speakKey) return;
+      if (i >= chunks.length) { stopSpeech(); return; }
+      const u = new SpeechSynthesisUtterance(chunks[i++]);
       u.lang = ar ? "ar-SA" : "fr-FR";
       if (voice) u.voice = voice;
-      u.rate = rate || speechRate;
+      u.rate = (typeof rate === "function" ? rate() : rate) || speechRate;
       u.pitch = 1;
       u.volume = 1;
-      if (i === chunks.length - 1) u.onend = stopSpeech;
-      u.onerror = stopSpeech;
+      u.onend = next;
+      u.onerror = (e) => { if (e && (e.error === "interrupted" || e.error === "canceled")) return; next(); };
       speechSynthesis.speak(u);
-    });
+    };
+    next();
   };
   // Voices sometimes load late on iPhone; wait briefly for the good one.
   if (!voice && speechSynthesis.getVoices().length === 0) {
@@ -468,7 +480,7 @@ function openReader(it, keepLang, returnView) {
     if (lb) lb.addEventListener("click", async () => {
       const speakText = (t) => {
         if (!t) { lb.textContent = "لا نص واضح في الصورة"; return; }
-        speakItem({ id: it.id, titleAr: "", title: "", bodyAr: t, body: t }, "ar", lb, impSpeechRate);
+        speakItem({ id: it.id, titleAr: "", title: "", bodyAr: t, body: t }, "ar", lb, () => impSpeechRate);
       };
       const existing = displayBody(it, null);
       if (!existing && it.image) {
@@ -791,7 +803,7 @@ function renderImportant() {
       const speakImageText = (t) => {
         if (!t) { b.textContent = "لا نص واضح في الصورة"; return; }
         const tmp = { id: it.id, titleAr: "", title: "", bodyAr: t, body: t };
-        speakItem(tmp, "ar", b, impSpeechRate);
+        speakItem(tmp, "ar", b, () => impSpeechRate);
       };
       const existing = displayBody(it, impLang[it.id]);
       if (!existing && it.image) {
@@ -1193,7 +1205,7 @@ async function syncNotifTags() {
   const OneSignal = await loadOneSignal();
   if (!OneSignal) return false;
   const prefs = notifPrefs();
-  const add = {}, remove = [];
+  const add = { last_visit: String(Math.floor(Date.now() / 1000)) }, remove = [];
   NOTIF_INTERESTS.forEach((i) => {
     if (prefs.interests.includes(i)) add["interest_" + i] = "1";
     else remove.push("interest_" + i);
@@ -1230,7 +1242,19 @@ function initNotifications() {
     const p = notifPrefs();
     p.interests = readChecks();
     saveNotifPrefs(p);
-    if (p.enabled) syncNotifTags();
+    // Changing interests while notifications are on applies at once
+    // to the new choice (owner 2026-12-31), no need to enable again.
+    if (p.enabled) {
+      notifStatus("جارٍ حفظ اختيارك الجديد…");
+      (async () => {
+        const OneSignal = await loadOneSignal();
+        if (OneSignal) { try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {} }
+        const ok = await syncNotifTags();
+        notifStatus(ok
+          ? "✅ تم حفظ اختيارك. ستصلك الإشعارات حسب اهتماماتك الجديدة 🇲🇱"
+          : "حُفظ اختيارك على هاتفك، وسيثبت عند خدمة الإشعارات عند فتح المنصة مرة أخرى.");
+      })();
+    }
   }));
 
   enableBtn.addEventListener("click", async () => {
@@ -1282,16 +1306,25 @@ function initNotifications() {
         notifStatus("لم تُفعَّل الإشعارات. إذا رفضت الإذن، فعّله من إعدادات المتصفح لهذا الموقع ثم حاول مرة أخرى.");
         return;
       }
+      // Confirm the subscription really registered before claiming
+      // success (owner 2026-12-31: success showed, no push arrived).
+      notifStatus("جارٍ تسجيل هاتفك في خدمة الإشعارات… لحظات.");
+      let subError = "";
+      try { await withTimeout(OneSignal.User.PushSubscription.optIn(), 20000); }
+      catch (e) { subError = String(e && e.message || e); }
+      await syncNotifTags();
+      const sub = OneSignal.User && OneSignal.User.PushSubscription;
+      const subId = sub && sub.id;
+      const optedIn = !!(sub && sub.optedIn);
+      if (!subId || !optedIn) {
+        notifStatus("⚠️ الإذن موجود لكن تسجيل الهاتف لم يكتمل بعد. اترك المنصة مفتوحة دقيقة ثم اضغط «فعّل الإشعارات» مرة أخرى." +
+          (subError ? " (" + subError.slice(0, 120) + ")" : ""));
+        return;
+      }
       p.enabled = true;
       saveNotifPrefs(p);
       if (disableBtn) disableBtn.hidden = false;
-      notifStatus("✅ تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
-      // Registration finishes quietly in the background; the reader
-      // never waits for it (owner 2026-12-31: enabling felt slow).
-      (async () => {
-        try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
-        syncNotifTags();
-      })();
+      notifStatus("✅ تم تفعيل الإشعارات وسُجّل هاتفك. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱");
     } catch (e) {
       notifStatus("تعذّر تفعيل الإشعارات الآن. أغلق المنصة وافتحها من أيقونتها على الشاشة الرئيسية، وتأكد من اتصالك بالإنترنت، ثم اضغط «فعّل الإشعارات» مرة أخرى." +
         (window.__notifError ? " (" + window.__notifError.slice(0, 160) + ")" : ""));
@@ -1314,7 +1347,10 @@ function initNotifications() {
   // requires the permission prompt to follow the tap directly).
   if (ONESIGNAL_APP_ID) loadOneSignal();
   // Returning reader who already enabled: keep OneSignal tags in sync quietly.
-  if (ONESIGNAL_APP_ID && prefs.enabled) syncNotifTags();
+  if (ONESIGNAL_APP_ID && prefs.enabled) {
+    syncNotifTags();
+    setInterval(syncNotifTags, 60 * 60 * 1000);
+  }
 }
 
 // ================= 📲 إضافة المنصة إلى الشاشة الرئيسية =================
