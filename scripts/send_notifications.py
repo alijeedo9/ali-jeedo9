@@ -132,12 +132,57 @@ def send_push(api_key, item):
     return body.get("id"), body.get("recipients")
 
 
+def send_absence_reminders(api_key, now):
+    """Gentle win-back pushes (owner 2026-12-31): after 2 days away,
+    then a final one after 7 days, then silence (owner confirmed both). Readers carry a
+    last_visit unix-timestamp tag refreshed whenever they open the
+    platform; the 2-hour window makes each reminder fire once."""
+    reminders = [
+        (2, "اشتقنا لك 🇲🇱 أخبار مالي الجديدة بانتظارك في منصة علي_جدو"),
+        (7, "مرّ أسبوع 🇲🇱 عد إلى منصة علي_جدو لآخر أخبار مالي"),
+        (14, "أسبوعان من الغياب 🇲🇱 أخبار مالي كثيرة فاتتك، عد إلى منصة علي_جدو"),
+        (30, "مرّ شهر 🇲🇱 منصة علي_جدو بانتظارك لآخر أخبار مالي"),
+    ]
+    for days, message in reminders:
+        upper = int((now - timedelta(days=days)).timestamp())
+        lower = upper - 2 * 3600
+        payload = {
+            "app_id": APP_ID,
+            "filters": [
+                {"field": "tag", "key": "last_visit", "relation": "<", "value": str(upper)},
+                {"operator": "AND"},
+                {"field": "tag", "key": "last_visit", "relation": ">", "value": str(lower)},
+            ],
+            "headings": {"en": "علي_جدو | Ali_jeedo – أخبار مالي",
+                         "ar": "علي_جدو | Ali_jeedo – أخبار مالي"},
+            "contents": {"en": message, "ar": message},
+            "url": SITE_URL,
+            "chrome_web_icon": ICON_URL,
+            "firefox_icon": ICON_URL,
+            "collapse_id": f"ali-jeedo-absence-{days}d",
+        }
+        req = urllib.request.Request(
+            "https://api.onesignal.com/notifications",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json; charset=utf-8",
+                     "Authorization": "Key " + api_key},
+            method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=30) as res:
+                body = json.loads(res.read().decode("utf-8", "replace"))
+            print(f"absence {days}d reminder: id={body.get('id')} recipients={body.get('recipients')}")
+        except Exception as e:
+            print(f"absence {days}d reminder failed (ignored): {e}")
+
+
 def main():
     api_key = os.environ.get("ONESIGNAL_API_KEY", "").strip()
     if not api_key:
         print("ONESIGNAL_API_KEY secret not set yet — skipping automatic "
               "notifications (site unchanged).")
         return 0
+
+    send_absence_reminders(api_key, datetime.now(timezone.utc))
 
     news = load_json(NEWS_PATH, {"items": []})
     items = news.get("items", [])
