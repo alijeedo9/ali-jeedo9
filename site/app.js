@@ -338,7 +338,7 @@ function renderNews() {
       <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-listen="${idx}" type="button">🔊 استمع للخبر</button>${speedBtn()}${toggle}${likeBtn(it.id||it.url)}${shareBtn(it.id||it.url)}</div></article>`;
   }).join("");
   $$("#news-list .card").forEach((c) => {
-    const open = () => openReader(items[Number(c.dataset.idx)], false, "home");
+    const open = (e) => { if (e && e.target.closest && e.target.closest("button")) return; openReader(items[Number(c.dataset.idx)], false, "home"); };
     c.addEventListener("click", open);
     c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
   });
@@ -382,7 +382,7 @@ function renderPress() {
       <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-press-listen="${idx}" type="button">🔊 استمع للخبر</button>${speedBtn()}${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
   }).join("");
   $$("#press-list .card").forEach((c) => {
-    const open = () => openReader(pressItems[Number(c.dataset.pressIdx)], false, "press");
+    const open = (e) => { if (e && e.target.closest && e.target.closest("button")) return; openReader(pressItems[Number(c.dataset.pressIdx)], false, "press"); };
     c.addEventListener("click", open);
     c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
   });
@@ -427,7 +427,7 @@ function renderAes() {
       <div class="card-foot"><span class="read-more">📖 قراءة المزيد ←</span><button class="card-listen" data-aes-listen="${idx}" type="button">🔊 استمع للخبر</button>${speedBtn()}${toggle}${likeBtn(it.id || it.url)}${shareBtn(it.id || it.url)}</div></article>`;
   }).join("");
   $$("#aes-list .card").forEach((c) => {
-    const open = () => openReader(aesItems[Number(c.dataset.aesIdx)], false, "aes");
+    const open = (e) => { if (e && e.target.closest && e.target.closest("button")) return; openReader(aesItems[Number(c.dataset.aesIdx)], false, "aes"); };
     c.addEventListener("click", open);
     c.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
   });
@@ -1607,7 +1607,7 @@ function initNotifications() {
     const html = "<h3>🔖 محفوظاتي</h3>" + saved.map((it) =>
       `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><span>${escH(displayTitle(it, null))}</span><small>${escH(it.source || "")}</small></button>`).join("");
     if (box.dataset.html === html) return;
-    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
+    box.dataset.html = html; box.hidden = false; box.style.cssText = "display:block;background:#fff8e1;border:2px solid #d4af37;border-radius:16px;padding:10px 14px;margin:12px 0"; box.innerHTML = html;
     bindOpen(box);
   }
   function bindOpen(box) {
@@ -1649,7 +1649,7 @@ function initNotifications() {
     const html = "<h3>🔥 الأكثر قراءة اليوم</h3>" + list.map((it, i) =>
       `<button type="button" class="mini-row" data-open="${escH(it.id || it.url)}"><b class="rank">${i + 1}</b><span>${escH(displayTitle(it, null))}</span></button>`).join("");
     if (box.dataset.html === html) return;
-    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
+    box.dataset.html = html; box.hidden = false; box.style.cssText = "display:block;background:#fff8e1;border:2px solid #d4af37;border-radius:16px;padding:10px 14px;margin:12px 0"; box.innerHTML = html;
     bindOpen(box);
   }
 
@@ -1667,7 +1667,7 @@ function initNotifications() {
       <span style="display:block;padding:0 14px 12px;color:#0b6e3f;font-weight:700">${escH(fresh.source || "")}</span>
     </button>`;
     if (box.dataset.html === html) return;
-    box.dataset.html = html; box.hidden = false; box.innerHTML = html;
+    box.dataset.html = html; box.hidden = false; box.style.cssText = "display:block;background:#fff8e1;border:2px solid #d4af37;border-radius:16px;padding:10px 14px;margin:12px 0"; box.innerHTML = html;
     bindOpen(box);
   }
 
