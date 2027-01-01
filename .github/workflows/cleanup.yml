@@ -1,0 +1,23 @@
+name: Cleanup stray files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove stray files
+        run: |
+          rm -rf script
+          rm -f scripts/app.js scripts/index.html scripts/sw.js scripts/update-news.yml
+          rm -f scripts/bamako.jpg scripts/bandiagara.jpg scripts/boubou.jpg scripts/djenne.jpg scripts/dogon.jpg scripts/niger.jpg scripts/timbuktu.jpg scripts/tuareg.jpg
+          rm -f site/fetch_news.py site/send_notifications.py site/fama-helicopter.jpg
+          rm -f site/assets/index.html site/assets/styles.css site/assets/sw.js
+          rm -f site/assets/cities/x.txt
+          git config user.name "actions-user"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Cleanup stray files"
+          git push
