@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "imp-mydaaru6",
+      "titleAr": "⭐ خبر مهم",
+      "titleFr": "⭐ خبر مهم",
+      "bodyAr": "مالى في اجتماع مجلس الوزراء الخميس 31 ديسمبر 2026 في قصر كولوبا برئاسة الرئيس عاصمي غويتاء أبلغ المجلس بالوضع الوبائي في البلاد, مع انخفاض عدد حالات حمى الضنك المؤكدة مقارنة بالأسبوع الماضي. ودعا الرئيس عاصمي غويتا السكان إلى احترام إجراءات الوقاية ومكافحة الأمراض بصرامة. ويأتي ذلك في ختام اجتماع المجلس الذي أقر مشاريع نصوص وعين مسؤولين واستمع إلى إفادات الوزراء. ال الم",
+      "bodyFr": "مالى في اجتماع مجلس الوزراء الخميس 31 ديسمبر 2026 في قصر كولوبا برئاسة الرئيس عاصمي غويتاء أبلغ المجلس بالوضع الوبائي في البلاد, مع انخفاض عدد حالات حمى الضنك المؤكدة مقارنة بالأسبوع الماضي. ودعا الرئيس عاصمي غويتا السكان إلى احترام إجراءات الوقاية ومكافحة الأمراض بصرامة. ويأتي ذلك في ختام اجتماع المجلس الذي أقر مشاريع نصوص وعين مسؤولين واستمع إلى إفادات الوزراء. ال الم",
+      "image": "assets/important/imp-mydaaru6.jpg",
+      "source": "علي_جدو | Ali_jeedo",
+      "sourceUrl": "",
+      "publishedAt": "2027-01-01T17:46:08.622Z",
+      "order": 0
+    },
+    {
       "id": "imp-mydaac5h",
       "titleAr": "⭐ خبر مهم",
       "titleFr": "⭐ خبر مهم",
@@ -10,7 +22,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:45:48.293Z",
-      "order": 0
+      "order": 1
     },
     {
       "id": "imp-myda9w9m",
@@ -22,7 +34,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:45:27.706Z",
-      "order": 1
+      "order": 2
     },
     {
       "id": "imp-myda9aax",
@@ -34,7 +46,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:44:59.241Z",
-      "order": 2
+      "order": 3
     },
     {
       "id": "imp-myda8rbw",
@@ -46,7 +58,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:44:34.652Z",
-      "order": 3
+      "order": 4
     },
     {
       "id": "imp-myda78ep",
@@ -58,7 +70,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:43:23.473Z",
-      "order": 4
+      "order": 5
     },
     {
       "id": "imp-myda6sov",
@@ -70,7 +82,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:43:03.103Z",
-      "order": 5
+      "order": 6
     },
     {
       "id": "imp-myda5623",
@@ -82,7 +94,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:41:47.115Z",
-      "order": 6
+      "order": 7
     },
     {
       "id": "imp-myda4d26",
@@ -94,7 +106,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:41:09.534Z",
-      "order": 7
+      "order": 8
     },
     {
       "id": "imp-myda3wlr",
@@ -106,7 +118,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:40:48.207Z",
-      "order": 8
+      "order": 9
     },
     {
       "id": "imp-myd4lrgg",
@@ -118,7 +130,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T15:06:43.648Z",
-      "order": 9
+      "order": 10
     },
     {
       "id": "imp-mybw8cvh",
@@ -130,7 +142,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T18:24:35.117Z",
-      "order": 10
+      "order": 11
     },
     {
       "id": "imp-mybw7yr1",
@@ -142,7 +154,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T18:24:16.813Z",
-      "order": 11
+      "order": 12
     },
     {
       "id": "imp-mybeeljl",
@@ -154,7 +166,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T10:05:33.201Z",
-      "order": 12
+      "order": 13
     },
     {
       "id": "imp-myb6xuo6",
@@ -166,7 +178,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:36:34.566Z",
-      "order": 13
+      "order": 14
     },
     {
       "id": "imp-myb6wxz3",
@@ -178,7 +190,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:35:52.191Z",
-      "order": 14
+      "order": 15
     },
     {
       "id": "imp-myb6wb0i",
@@ -190,7 +202,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:35:22.434Z",
-      "order": 15
+      "order": 16
     },
     {
       "id": "imp-myb6kjfv",
@@ -202,7 +214,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:26:13.483Z",
-      "order": 16
+      "order": 17
     },
     {
       "id": "imp-myb6his2",
@@ -214,7 +226,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:23:52.658Z",
-      "order": 17
+      "order": 18
     },
     {
       "id": "imp-myb6h5ii",
@@ -226,7 +238,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:23:35.466Z",
-      "order": 18
+      "order": 19
     },
     {
       "id": "imp-myb6gfa6",
@@ -238,7 +250,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:23:01.470Z",
-      "order": 19
+      "order": 20
     },
     {
       "id": "imp-myb6fy9a",
@@ -250,7 +262,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:22:39.406Z",
-      "order": 20
+      "order": 21
     },
     {
       "id": "imp-myb6fe6m",
@@ -262,7 +274,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:22:13.390Z",
-      "order": 21
+      "order": 22
     },
     {
       "id": "imp-myb6euwo",
@@ -274,7 +286,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:21:48.408Z",
-      "order": 22
+      "order": 23
     },
     {
       "id": "imp-myb6ee9t",
@@ -286,7 +298,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:21:26.849Z",
-      "order": 23
+      "order": 24
     },
     {
       "id": "imp-myb6cvs8",
@@ -298,7 +310,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:20:16.232Z",
-      "order": 24
+      "order": 25
     },
     {
       "id": "imp-myb6ay9a",
@@ -310,7 +322,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:18:46.126Z",
-      "order": 25
+      "order": 26
     }
   ]
 }
