@@ -1362,11 +1362,18 @@ function initNotifications() {
   const SESSION_KEY = "ali-jeedo-install-shown-session";
   const QUIET_MS = 7 * 24 * 60 * 60 * 1000; // 7 أيام بعد الإغلاق
   let installPromptEvent = null;
+  let installWanted = false;
 
   // أندرويد/كروم: نحتفظ بطلب التثبيت الحقيقي لاستخدامه عند ضغط «أضفها الآن».
+  // إذا ضغط القارئ قبل جاهزية الطلب، يفتح التثبيت فور وصوله بضغطة واحدة.
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     installPromptEvent = e;
+    if (installWanted) {
+      installWanted = false;
+      const btn = $("#install-now");
+      if (btn) btn.click();
+    }
   });
   window.addEventListener("appinstalled", () => {
     try { localStorage.setItem(INSTALLED_KEY, "1"); } catch (e) {}
@@ -1396,6 +1403,15 @@ function initNotifications() {
     const closeBtn = $("#install-close");
     const steps = $("#install-steps");
 
+    // تتعرف المنصة على هاتف القارئ مباشرة وتعطي كل واحد حقه الخاص:
+    // آيفون شرح طريقته، أندرويد زر التثبيت المباشر، وداخل تطبيق آخر نسخ الرابط.
+    if (/FBAN|FBAV|Instagram|Snapchat|WhatsApp|Line\//i.test(navigator.userAgent)) {
+      nowBtn.textContent = "انسخ الرابط واذهب للمتصفح";
+    } else if (isIPhone()) {
+      nowBtn.textContent = "طريقة التثبيت على آيفون";
+    } else {
+      nowBtn.textContent = "ثبّت الآن بضغطة واحدة";
+    }
     closeBtn.addEventListener("click", () => dismiss(card));
     nowBtn.addEventListener("click", async () => {
       // أندرويد/كروم: نافذة التثبيت الحقيقية من المتصفح.
@@ -1413,15 +1429,41 @@ function initNotifications() {
         }
         return;
       }
+      // داخل تطبيقات مثل واتساب وسناب شات لا يعمل التثبيت أصلاً:
+      // نوجه القارئ لفتح المنصة في متصفح الهاتف أولاً.
+      if (/FBAN|FBAV|Instagram|Snapchat|WhatsApp|Line\//i.test(navigator.userAgent)) {
+        steps.innerHTML = "أنت داخل تطبيق آخر، والتثبيت لا يعمل منه.<br><b>١</b> اضغط زر <b>«انسخ الرابط»</b> أسفل<br><b>٢</b> افتح متصفح هاتفك والصق الرابط فيه<br><b>٣</b> اضغط «أضفها الآن» وستثبت مباشرة 📲" +
+          "<br><button type='button' id='install-copy' style='margin-top:8px;background:#ffe600;color:#111;border:none;border-radius:999px;padding:8px 16px;font:inherit;font-weight:900;cursor:pointer'>📋 انسخ الرابط</button>";
+        steps.hidden = false;
+        const copyBtn = $("#install-copy");
+        if (copyBtn) copyBtn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText("https://alijeedo9.github.io/ali-jeedo9/"); copyBtn.textContent = "✅ تم النسخ، اذهب للمتصفح والصقه"; }
+          catch (e) { copyBtn.textContent = "انسخ هذا الرابط: alijeedo9.github.io"; }
+        });
+        return;
+      }
       // آيفون: لا توجد نافذة تثبيت تلقائية، نشرح الطريقة باختصار.
       if (isIPhone()) {
-        steps.innerHTML = "الطريقة سهلة: اضغط زر <b>المشاركة</b> ⬆️ أسفل سفاري، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم <b>«إضافة»</b>. ستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+        steps.innerHTML = "<div style='display:flex;gap:8px;text-align:center;font-size:.95rem'>" +
+          "<div style='flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 4px'><div style='font-size:1.7rem'>⬆️</div><b>١</b> اضغط المشاركة ⬆️ أو النقاط ⋯ ثم مشاركة</div>" +
+          "<div style='flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 4px'><div style='font-size:1.7rem'>➕</div><b>٢</b> انزل واختر إضافة إلى الشاشة الرئيسية</div>" +
+          "<div style='flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 4px'><div style='font-size:1.7rem'>📲</div><b>٣</b> اضغط إضافة</div></div>" +
+          "<div style='text-align:center;font-size:1.6rem;animation:installUp .6s infinite alternate'>⬇️</div>";
         steps.hidden = false;
         return;
       }
-      // غير ذلك (متصفح لم يعرض طلب التثبيت بعد): إرشاد عام من قائمة المتصفح.
-      steps.innerHTML = "افتح قائمة المتصفح <b>⋮</b> ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>، وستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+      // أندرويد ولم يجهز طلب التثبيت بعد: ننتظره ونفتحه تلقائياً عند وصوله،
+      // فإن تأخر نشرح قائمة المتصفح.
+      installWanted = true;
+      nowBtn.textContent = "جارٍ تجهيز التثبيت…";
+      steps.innerHTML = "انتظر ثواني وستظهر نافذة التثبيت، ثم اضغط <b>«تثبيت»</b> وستصل الأيقونة إلى شاشتك 📲";
       steps.hidden = false;
+      setTimeout(() => {
+        if (!installWanted) return;
+        installWanted = false;
+        nowBtn.textContent = "ثبّت الآن بضغطة واحدة";
+        steps.innerHTML = "افتح قائمة المتصفح <b>⋮</b> أعلى الشاشة ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>، وستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+      }, 6000);
     });
 
     // تظهر بعد ثوانٍ من الدخول حتى يرى القارئ الأخبار أولاً.
