@@ -591,6 +591,12 @@ async function loadNews() {
     aesItems = (data.aesItems || []).slice().sort((a, b) =>
       String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
     aesItems.forEach((it) => { it.id = it.id || it.url; loadCachedTranslation(it); });
+    // Reader choice: AES/Africa news also on the home page, mixed by date.
+    if (settings.aesHome) {
+      const have = new Set(items.map((it) => it.url));
+      aesItems.forEach((it) => { if (!have.has(it.url)) items.push(it); });
+      items.sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    }
     const withAr = items.filter(hasAr).length;
     $("#updated").textContent = data.generatedAt
       ? `آخر تحديث للأخبار: ${fmtDate(data.generatedAt)} · ${items.length} خبراً${pressItems.length ? ` منها ${pressItems.length} من صحف خاصة` : ""} · ${withAr} مترجماً إلى العربية`
@@ -606,6 +612,10 @@ async function loadNews() {
 }
 
 function init() {
+  // Every entry starts on the home page top, important news collapsed,
+  // so readers see the newest main news first.
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  window.scrollTo(0, 0);
   $("#year").textContent = new Date().getFullYear();
   $("#official-list").innerHTML = OFFICIAL_PAGES.map(([ar, fr, url]) =>
     `<a href="${url}" target="_blank" rel="noopener"><span>${ar}<br><small dir="ltr">${fr}</small></span><span>↗</span></a>`).join("");
@@ -620,6 +630,8 @@ function init() {
   $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; settings.darkAuto = false; saveSettings(); const a = $("#set-dark-auto"); if (a) a.checked = false; });
   $("#set-font").addEventListener("change", (e) => { settings.font = Number(e.target.value); saveSettings(); });
   $("#set-external").addEventListener("change", (e) => { settings.external = e.target.checked; saveSettings(); });
+  const setAesHome = $("#set-aes-home");
+  if (setAesHome) { setAesHome.checked = !!settings.aesHome; setAesHome.addEventListener("change", (e) => { settings.aesHome = e.target.checked; saveSettings(); loadNews(); }); }
   const setAr = $("#set-arabic");
   if (setAr) setAr.addEventListener("change", (e) => { settings.showAr = e.target.checked; saveSettings(); });
   $$(".lang-toggle button").forEach((b) => b.addEventListener("click", () => {
@@ -633,15 +645,11 @@ function init() {
   loadImportant();
   initImportantEditor();
 
-  let deferred = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); deferred = e; $("#install-btn").hidden = false;
-  });
-  $("#install-btn").addEventListener("click", async () => {
-    if (!deferred) return;
-    deferred.prompt();
-    await deferred.userChoice;
-    deferred = null; $("#install-btn").hidden = true;
+  // Permanent install button in Settings: whoever dismissed the card
+  // finds it here. It opens the same card with his phone's own way.
+  $("#install-btn").addEventListener("click", () => {
+    const card = $("#install-card");
+    if (card) { card.hidden = false; const b = $("#install-now"); if (b) b.click(); }
   });
 
   if ("serviceWorker" in navigator) {
@@ -1398,7 +1406,7 @@ function initNotifications() {
 
   document.addEventListener("DOMContentLoaded", () => {
     const card = $("#install-card");
-    if (!card || !shouldShow()) return;
+    if (!card) return;
     const nowBtn = $("#install-now");
     const closeBtn = $("#install-close");
     const steps = $("#install-steps");
