@@ -1,6 +1,18 @@
 {
   "items": [
     {
+      "id": "imp-myda78ep",
+      "titleAr": "⭐ خبر مهم",
+      "titleFr": "⭐ خبر مهم",
+      "bodyAr": "والسفارات في اجتماع مجلس الوزراء الخميس 31 ديسمبر 2026 في قصر كولوبا برئاسة الرئيس عاصمي غويتاء عين المجلس عيسى كونفورو أميناً عاماً لوزارة الخارجية, ومصطفى تراوري سفيراً مندوباً دائماً لدى اليونسكو, وآدم توري نائباً للممثل الدائم في جنيف. وعين وزراء مستشارين سيديكي كويتا في الجزائر, ودريسا ديمبيلي في نواكشوط, وصامويل سايي في واغادوغو, ويونوسا تيراماكان تراوري في موسكو. كما عين أمادو مورو في الرباطء وبالا عمر سيسي في بكين, ولانسيني كوليبالي نائب قنصل في تمنراست بالجزائر. ال الم",
+      "bodyFr": "والسفارات في اجتماع مجلس الوزراء الخميس 31 ديسمبر 2026 في قصر كولوبا برئاسة الرئيس عاصمي غويتاء عين المجلس عيسى كونفورو أميناً عاماً لوزارة الخارجية, ومصطفى تراوري سفيراً مندوباً دائماً لدى اليونسكو, وآدم توري نائباً للممثل الدائم في جنيف. وعين وزراء مستشارين سيديكي كويتا في الجزائر, ودريسا ديمبيلي في نواكشوط, وصامويل سايي في واغادوغو, ويونوسا تيراماكان تراوري في موسكو. كما عين أمادو مورو في الرباطء وبالا عمر سيسي في بكين, ولانسيني كوليبالي نائب قنصل في تمنراست بالجزائر. ال الم",
+      "image": "assets/important/imp-myda78ep.jpg",
+      "source": "علي_جدو | Ali_jeedo",
+      "sourceUrl": "",
+      "publishedAt": "2027-01-01T17:43:23.473Z",
+      "order": 0
+    },
+    {
       "id": "imp-myda6sov",
       "titleAr": "⭐ خبر مهم",
       "titleFr": "⭐ خبر مهم",
@@ -10,7 +22,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:43:03.103Z",
-      "order": 0
+      "order": 1
     },
     {
       "id": "imp-myda5623",
@@ -22,7 +34,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:41:47.115Z",
-      "order": 1
+      "order": 2
     },
     {
       "id": "imp-myda4d26",
@@ -34,7 +46,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:41:09.534Z",
-      "order": 2
+      "order": 3
     },
     {
       "id": "imp-myda3wlr",
@@ -46,7 +58,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T17:40:48.207Z",
-      "order": 3
+      "order": 4
     },
     {
       "id": "imp-myd4lrgg",
@@ -58,7 +70,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2027-01-01T15:06:43.648Z",
-      "order": 4
+      "order": 5
     },
     {
       "id": "imp-mybw8cvh",
@@ -70,7 +82,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T18:24:35.117Z",
-      "order": 5
+      "order": 6
     },
     {
       "id": "imp-mybw7yr1",
@@ -82,7 +94,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T18:24:16.813Z",
-      "order": 6
+      "order": 7
     },
     {
       "id": "imp-mybeeljl",
@@ -94,7 +106,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T10:05:33.201Z",
-      "order": 7
+      "order": 8
     },
     {
       "id": "imp-myb6xuo6",
@@ -106,7 +118,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:36:34.566Z",
-      "order": 8
+      "order": 9
     },
     {
       "id": "imp-myb6wxz3",
@@ -118,7 +130,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:35:52.191Z",
-      "order": 9
+      "order": 10
     },
     {
       "id": "imp-myb6wb0i",
@@ -130,7 +142,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:35:22.434Z",
-      "order": 10
+      "order": 11
     },
     {
       "id": "imp-myb6kjfv",
@@ -142,7 +154,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:26:13.483Z",
-      "order": 11
+      "order": 12
     },
     {
       "id": "imp-myb6his2",
@@ -154,7 +166,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:23:52.658Z",
-      "order": 12
+      "order": 13
     },
     {
       "id": "imp-myb6h5ii",
@@ -166,7 +178,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:23:35.466Z",
-      "order": 13
+      "order": 14
     },
     {
       "id": "imp-myb6gfa6",
@@ -178,7 +190,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:23:01.470Z",
-      "order": 14
+      "order": 15
     },
     {
       "id": "imp-myb6fy9a",
@@ -190,7 +202,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:22:39.406Z",
-      "order": 15
+      "order": 16
     },
     {
       "id": "imp-myb6fe6m",
@@ -202,7 +214,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:22:13.390Z",
-      "order": 16
+      "order": 17
     },
     {
       "id": "imp-myb6euwo",
@@ -214,7 +226,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:21:48.408Z",
-      "order": 17
+      "order": 18
     },
     {
       "id": "imp-myb6ee9t",
@@ -226,7 +238,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:21:26.849Z",
-      "order": 18
+      "order": 19
     },
     {
       "id": "imp-myb6cvs8",
@@ -238,7 +250,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:20:16.232Z",
-      "order": 19
+      "order": 20
     },
     {
       "id": "imp-myb6ay9a",
@@ -250,7 +262,7 @@
       "source": "علي_جدو | Ali_jeedo",
       "sourceUrl": "",
       "publishedAt": "2026-12-31T06:18:46.126Z",
-      "order": 20
+      "order": 21
     }
   ]
 }
