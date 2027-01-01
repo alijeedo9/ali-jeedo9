@@ -1189,7 +1189,7 @@ function loadOneSignal() {
           serviceWorkerPath: basePath.replace(/^\//, "") + "push/onesignal/OneSignalSDKWorker.js",
           serviceWorkerParam: { scope: basePath + "push/onesignal/" },
           autoResubscribe: true,
-          promptOptions: { slidedown: { prompts: [{ type: "push", autoPrompt: false }] } },
+          promptOptions: { slidedown: { prompts: [{ type: "push", autoPrompt: false, text: (() => { const l = (navigator.language || "ar").slice(0, 2); if (l === "fr") return { actionMessage: "Activez les notifications pour recevoir les infos du Mali en premier 🇲🇱", acceptButton: "Activer", cancelButton: "Plus tard" }; if (l === "en") return { actionMessage: "Enable notifications to get Mali news first 🇲🇱", acceptButton: "Enable", cancelButton: "Later" }; return { actionMessage: "فعّل الإشعارات لتصلك أخبار مالي أولاً بأول 🇲🇱", acceptButton: "تفعيل", cancelButton: "لاحقاً" }; })() }] } },
           welcomeNotification: {
             title: "علي_جدو | Ali_jeedo – أخبار مالي",
             message: "تم تفعيل الإشعارات. ستصلك أخبار مالي حسب اهتماماتك 🇲🇱",
