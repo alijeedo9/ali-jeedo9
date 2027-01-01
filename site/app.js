@@ -537,7 +537,8 @@ function openReader(it, keepLang, returnView) {
 function showView(name) {
   if (name !== "reader") stopSpeech();
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
-  $$(".tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+  $$(".tabs button").forEach((b) => { const on = b.dataset.view === name; b.classList.toggle("active", on); if (on) b.scrollIntoView({ inline: "center", block: "nearest" }); });
+  if (name !== "reader") window.scrollTo({ top: 0 });
 }
 
 function applySettings() {
@@ -561,7 +562,7 @@ function saveSettings() {
 }
 function setTicker() {
   const heads = items.filter((i) => i.sourceKind !== "press").slice(0, 8)
-    .map((i) => displayTitle(i)).filter(Boolean);
+    .filter((i) => i.titleAr).map((i) => i.titleAr).filter(Boolean);
   const el = $("#ticker");
   if (!el || !heads.length) return;
   const line = heads.map((h) => "🔴 " + h).join("   •   ") + "   •   ";
@@ -624,9 +625,9 @@ function init() {
     // Home always returns to the top of the home page, wherever the reader is.
     if (b.dataset.view === "home") window.scrollTo({ top: 0, behavior: "smooth" });
   }));
-  $$(".cats button").forEach((b) => b.addEventListener("click", () => {
+  $$(".cats:not(#archive-cats) button").forEach((b) => b.addEventListener("click", () => {
     activeCat = b.dataset.cat;
-    $$(".cats button").forEach((x) => x.classList.toggle("active", x === b));
+    $$(".cats:not(#archive-cats) button").forEach((x) => x.classList.toggle("active", x === b));
     renderNews();
   }));
   $("#search").addEventListener("input", renderNews);
