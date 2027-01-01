@@ -541,7 +541,7 @@ function showView(name) {
 }
 
 function applySettings() {
-  document.body.classList.toggle("dark", !!settings.dark);
+  if (!settings.darkAuto) document.body.classList.toggle("dark", !!settings.dark);
   document.documentElement.style.setProperty("--font", (settings.font || 16) + "px");
   $("#set-dark").checked = !!settings.dark;
   $("#set-font").value = String(settings.font || 16);
@@ -591,6 +591,12 @@ async function loadNews() {
     aesItems = (data.aesItems || []).slice().sort((a, b) =>
       String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
     aesItems.forEach((it) => { it.id = it.id || it.url; loadCachedTranslation(it); });
+    // Reader choice: AES/Africa news also on the home page, mixed by date.
+    if (settings.aesHome) {
+      const have = new Set(items.map((it) => it.url));
+      aesItems.forEach((it) => { if (!have.has(it.url)) items.push(it); });
+      items.sort((a, b) => String(b.publishedAt || "").localeCompare(String(a.publishedAt || "")));
+    }
     const withAr = items.filter(hasAr).length;
     $("#updated").textContent = data.generatedAt
       ? `آخر تحديث للأخبار: ${fmtDate(data.generatedAt)} · ${items.length} خبراً${pressItems.length ? ` منها ${pressItems.length} من صحف خاصة` : ""} · ${withAr} مترجماً إلى العربية`
@@ -606,6 +612,10 @@ async function loadNews() {
 }
 
 function init() {
+  // Every entry starts on the home page top, important news collapsed,
+  // so readers see the newest main news first.
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  window.scrollTo(0, 0);
   $("#year").textContent = new Date().getFullYear();
   $("#official-list").innerHTML = OFFICIAL_PAGES.map(([ar, fr, url]) =>
     `<a href="${url}" target="_blank" rel="noopener"><span>${ar}<br><small dir="ltr">${fr}</small></span><span>↗</span></a>`).join("");
@@ -617,9 +627,11 @@ function init() {
   }));
   $("#search").addEventListener("input", renderNews);
   $("#reader-back").addEventListener("click", () => { showView(readerReturn); if (readerReturn === "home") requestAnimationFrame(() => window.scrollTo({ top: homeScrollY })); });
-  $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; saveSettings(); });
+  $("#set-dark").addEventListener("change", (e) => { settings.dark = e.target.checked; settings.darkAuto = false; saveSettings(); const a = $("#set-dark-auto"); if (a) a.checked = false; });
   $("#set-font").addEventListener("change", (e) => { settings.font = Number(e.target.value); saveSettings(); });
   $("#set-external").addEventListener("change", (e) => { settings.external = e.target.checked; saveSettings(); });
+  const setAesHome = $("#set-aes-home");
+  if (setAesHome) { setAesHome.checked = !!settings.aesHome; setAesHome.addEventListener("change", (e) => { settings.aesHome = e.target.checked; saveSettings(); loadNews(); }); }
   const setAr = $("#set-arabic");
   if (setAr) setAr.addEventListener("change", (e) => { settings.showAr = e.target.checked; saveSettings(); });
   $$(".lang-toggle button").forEach((b) => b.addEventListener("click", () => {
@@ -633,15 +645,11 @@ function init() {
   loadImportant();
   initImportantEditor();
 
-  let deferred = null;
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault(); deferred = e; $("#install-btn").hidden = false;
-  });
-  $("#install-btn").addEventListener("click", async () => {
-    if (!deferred) return;
-    deferred.prompt();
-    await deferred.userChoice;
-    deferred = null; $("#install-btn").hidden = true;
+  // Permanent install button in Settings: whoever dismissed the card
+  // finds it here. It opens the same card with his phone's own way.
+  $("#install-btn").addEventListener("click", () => {
+    const card = $("#install-card");
+    if (card) { card.hidden = false; const b = $("#install-now"); if (b) b.click(); }
   });
 
   if ("serviceWorker" in navigator) {
@@ -1362,11 +1370,18 @@ function initNotifications() {
   const SESSION_KEY = "ali-jeedo-install-shown-session";
   const QUIET_MS = 7 * 24 * 60 * 60 * 1000; // 7 أيام بعد الإغلاق
   let installPromptEvent = null;
+  let installWanted = false;
 
   // أندرويد/كروم: نحتفظ بطلب التثبيت الحقيقي لاستخدامه عند ضغط «أضفها الآن».
+  // إذا ضغط القارئ قبل جاهزية الطلب، يفتح التثبيت فور وصوله بضغطة واحدة.
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     installPromptEvent = e;
+    if (installWanted) {
+      installWanted = false;
+      const btn = $("#install-now");
+      if (btn) btn.click();
+    }
   });
   window.addEventListener("appinstalled", () => {
     try { localStorage.setItem(INSTALLED_KEY, "1"); } catch (e) {}
@@ -1391,11 +1406,20 @@ function initNotifications() {
 
   document.addEventListener("DOMContentLoaded", () => {
     const card = $("#install-card");
-    if (!card || !shouldShow()) return;
+    if (!card) return;
     const nowBtn = $("#install-now");
     const closeBtn = $("#install-close");
     const steps = $("#install-steps");
 
+    // تتعرف المنصة على هاتف القارئ مباشرة وتعطي كل واحد حقه الخاص:
+    // آيفون شرح طريقته، أندرويد زر التثبيت المباشر، وداخل تطبيق آخر نسخ الرابط.
+    if (/FBAN|FBAV|Instagram|Snapchat|WhatsApp|Line\//i.test(navigator.userAgent)) {
+      nowBtn.textContent = "انسخ الرابط واذهب للمتصفح";
+    } else if (isIPhone()) {
+      nowBtn.textContent = "طريقة التثبيت على آيفون";
+    } else {
+      nowBtn.textContent = "ثبّت الآن بضغطة واحدة";
+    }
     closeBtn.addEventListener("click", () => dismiss(card));
     nowBtn.addEventListener("click", async () => {
       // أندرويد/كروم: نافذة التثبيت الحقيقية من المتصفح.
@@ -1413,15 +1437,41 @@ function initNotifications() {
         }
         return;
       }
+      // داخل تطبيقات مثل واتساب وسناب شات لا يعمل التثبيت أصلاً:
+      // نوجه القارئ لفتح المنصة في متصفح الهاتف أولاً.
+      if (/FBAN|FBAV|Instagram|Snapchat|WhatsApp|Line\//i.test(navigator.userAgent)) {
+        steps.innerHTML = "أنت داخل تطبيق آخر، والتثبيت لا يعمل منه.<br><b>١</b> اضغط زر <b>«انسخ الرابط»</b> أسفل<br><b>٢</b> افتح متصفح هاتفك والصق الرابط فيه<br><b>٣</b> اضغط «أضفها الآن» وستثبت مباشرة 📲" +
+          "<br><button type='button' id='install-copy' style='margin-top:8px;background:#ffe600;color:#111;border:none;border-radius:999px;padding:8px 16px;font:inherit;font-weight:900;cursor:pointer'>📋 انسخ الرابط</button>";
+        steps.hidden = false;
+        const copyBtn = $("#install-copy");
+        if (copyBtn) copyBtn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText("https://alijeedo9.github.io/ali-jeedo9/"); copyBtn.textContent = "✅ تم النسخ، اذهب للمتصفح والصقه"; }
+          catch (e) { copyBtn.textContent = "انسخ هذا الرابط: alijeedo9.github.io"; }
+        });
+        return;
+      }
       // آيفون: لا توجد نافذة تثبيت تلقائية، نشرح الطريقة باختصار.
       if (isIPhone()) {
-        steps.innerHTML = "الطريقة سهلة: اضغط زر <b>المشاركة</b> ⬆️ أسفل سفاري، ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>، ثم <b>«إضافة»</b>. ستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+        steps.innerHTML = "<div style='display:flex;gap:8px;text-align:center;font-size:.95rem'>" +
+          "<div style='flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 4px'><div style='font-size:1.7rem'>⬆️</div><b>١</b> اضغط المشاركة ⬆️ أو النقاط ⋯ ثم مشاركة</div>" +
+          "<div style='flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 4px'><div style='font-size:1.7rem'>➕</div><b>٢</b> انزل واختر إضافة إلى الشاشة الرئيسية</div>" +
+          "<div style='flex:1;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 4px'><div style='font-size:1.7rem'>📲</div><b>٣</b> اضغط إضافة</div></div>" +
+          "<div style='text-align:center;font-size:1.6rem;animation:installUp .6s infinite alternate'>⬇️</div>";
         steps.hidden = false;
         return;
       }
-      // غير ذلك (متصفح لم يعرض طلب التثبيت بعد): إرشاد عام من قائمة المتصفح.
-      steps.innerHTML = "افتح قائمة المتصفح <b>⋮</b> ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>، وستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+      // أندرويد ولم يجهز طلب التثبيت بعد: ننتظره ونفتحه تلقائياً عند وصوله،
+      // فإن تأخر نشرح قائمة المتصفح.
+      installWanted = true;
+      nowBtn.textContent = "جارٍ تجهيز التثبيت…";
+      steps.innerHTML = "انتظر ثواني وستظهر نافذة التثبيت، ثم اضغط <b>«تثبيت»</b> وستصل الأيقونة إلى شاشتك 📲";
       steps.hidden = false;
+      setTimeout(() => {
+        if (!installWanted) return;
+        installWanted = false;
+        nowBtn.textContent = "ثبّت الآن بضغطة واحدة";
+        steps.innerHTML = "افتح قائمة المتصفح <b>⋮</b> أعلى الشاشة ثم اختر <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>، وستظهر أيقونة المنصة على شاشتك كتطبيق 📲";
+      }, 6000);
     });
 
     // تظهر بعد ثوانٍ من الدخول حتى يرى القارئ الأخبار أولاً.
@@ -1791,13 +1841,16 @@ function initNotifications() {
   // ---- 5) auto night mode (follows the phone) ----
   function applyAutoDark() {
     const auto = $q("#set-dark-auto");
+    if (settings.darkAuto === undefined) settings.darkAuto = true;
     if (settings.darkAuto) {
-      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const h = new Date().getHours();
+      const dark = h >= 19 || h < 6;
       document.body.classList.toggle("dark", dark);
       const manual = $q("#set-dark"); if (manual) manual.checked = dark;
     }
     if (auto) auto.checked = !!settings.darkAuto;
   }
+  setInterval(applyAutoDark, 60000);
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyAutoDark);
   document.addEventListener("change", (e) => {
     if (e.target.id === "set-dark-auto") {
@@ -1901,4 +1954,27 @@ function initNotifications() {
       catch (err) {}
     }
   });
+})();
+
+// ⬆️ أحدث الأخبار + 🔴 تنبيه خبر جديد أثناء القراءة
+(function () {
+  const toTop = document.getElementById("to-top");
+  const newNews = document.getElementById("new-news");
+  if (!toTop || !newNews) return;
+  window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 900; }, { passive: true });
+  toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  let knownTop = null;
+  async function checkNew() {
+    try {
+      const r = await fetch("news.json", { cache: "no-cache" });
+      if (!r.ok) return;
+      const d = await r.json();
+      const top = (d.items && d.items[0] && (d.items[0].url || d.items[0].title)) || null;
+      if (knownTop && top && top !== knownTop) newNews.hidden = false;
+      if (top) knownTop = top;
+    } catch (e) {}
+  }
+  newNews.addEventListener("click", () => { newNews.hidden = true; loadNews(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  setTimeout(checkNew, 8000);
+  setInterval(checkNew, 5 * 60 * 1000);
 })();

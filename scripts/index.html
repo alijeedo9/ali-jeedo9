@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -281,14 +281,16 @@
       <p class="muted small">تُحفظ اختياراتك على هاتفك، ويمكنك تغييرها في أي وقت من هنا.</p>
     </div>
     <label class="setting"><span>🌙 المظهر الليلي</span><input type="checkbox" id="set-dark"></label>
-    <label class="setting"><span>🌗 المظهر الليلي التلقائي<br><small class="muted">يتبع إعداد هاتفك: ليلي في الليل وفاتح في النهار</small></span><input type="checkbox" id="set-dark-auto"></label>
+    <label class="setting"><span>🌗 المظهر الليلي التلقائي<br><small class="muted">ليلي من الساعة 7 مساءً وفاتح في النهار تلقائياً</small></span><input type="checkbox" id="set-dark-auto"></label>
     <label class="setting"><span>🔠 حجم الخط</span>
       <select id="set-font"><option value="16">عادي</option><option value="18">كبير</option><option value="20">أكبر</option><option value="22">الأكبر</option></select></label>
     <label class="setting"><span>🌐 الترجمة العربية للأخبار<br><small class="muted">عرض الأخبار الفرنسية مترجمة إلى العربية افتراضياً، مع زر «الأصل» في كل خبر</small></span>
       <input type="checkbox" id="set-arabic" checked></label>
     <label class="setting"><span>🌍 إظهار المصادر الخارجية<br><small class="muted">غير المعتمدة رسمياً من مالي — مخفية افتراضياً</small></span>
       <input type="checkbox" id="set-external"></label>
-    <button class="install" id="install-btn" hidden>📲 تثبيت التطبيق على الجهاز</button>
+    <label class="setting"><span>🤝 إضافة أخبار تحالف الساحل وأفريقيا إلى الصفحة الرئيسية<br><small class="muted">تظهر مع أخبار مالي في الرئيسية، وتبقى أيضاً في قسمها الخاص</small></span>
+      <input type="checkbox" id="set-aes-home"></label>
+    <button class="install" id="install-btn" type="button">📲 تثبيت المنصة على الشاشة الرئيسية</button>
     <p class="muted small">تُحفظ إعداداتك على جهازك فقط.</p>
         <div class="card" id="stats-box" hidden>
       <h2>📊 إحصائيات موقعي</h2>
@@ -337,6 +339,8 @@
 
   </section>
 </main>
+<button type="button" id="to-top" hidden style="position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-end:14px;z-index:55;background:linear-gradient(135deg,#ffe600,#f5c400);color:#111;border:2px solid #fff3b0;border-radius:999px;padding:9px 15px;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)">⬆️ أحدث الأخبار</button>
+<button type="button" id="new-news" hidden style="position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:65;background:#b00020;color:#fff;border:2px solid #fff;border-radius:999px;padding:9px 18px;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4)">🔴 خبر جديد، اضغط للعرض</button>
 
 <!-- 📲 دعوة لطيفة لإضافة المنصة إلى الشاشة الرئيسية كتطبيق -->
 <div class="install-card" id="install-card" role="dialog" aria-label="أضف منصة علي_جدو إلى شاشتك الرئيسية" hidden>
@@ -356,7 +360,7 @@
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=54"></script>
+<script src="app.js?v=58"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
