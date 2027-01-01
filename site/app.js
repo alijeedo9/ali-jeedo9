@@ -619,7 +619,11 @@ function init() {
   $("#year").textContent = new Date().getFullYear();
   $("#official-list").innerHTML = OFFICIAL_PAGES.map(([ar, fr, url]) =>
     `<a href="${url}" target="_blank" rel="noopener"><span>${ar}<br><small dir="ltr">${fr}</small></span><span>↗</span></a>`).join("");
-  $$(".tabs button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+  $$(".tabs button").forEach((b) => b.addEventListener("click", () => {
+    showView(b.dataset.view);
+    // Home always returns to the top of the home page, wherever the reader is.
+    if (b.dataset.view === "home") window.scrollTo({ top: 0, behavior: "smooth" });
+  }));
   $$(".cats button").forEach((b) => b.addEventListener("click", () => {
     activeCat = b.dataset.cat;
     $$(".cats button").forEach((x) => x.classList.toggle("active", x === b));
@@ -1523,6 +1527,8 @@ function initNotifications() {
     el.querySelector(".pull-refresh-text").textContent = "جارٍ التحديث…";
     el.style.transform = "translate(-50%,14px)";
     el.style.opacity = "1";
+    // Pull refresh always returns to the home page top with newest news.
+    showView("home"); window.scrollTo(0, 0);
     try { await Promise.all([loadNews(), loadImportant()]); } catch (e) {}
     el.querySelector(".pull-refresh-text").textContent = "تم التحديث ✓";
     setTimeout(() => { hide(); refreshing = false; }, 650);
@@ -1954,4 +1960,48 @@ function initNotifications() {
       catch (err) {}
     }
   });
+})();
+
+// ⬆️ أحدث الأخبار + 🔴 تنبيه خبر جديد أثناء القراءة
+(function () {
+  const toTop = document.getElementById("to-top");
+  const newNews = document.getElementById("new-news");
+  if (!toTop || !newNews) return;
+  window.addEventListener("scroll", () => { toTop.hidden = window.scrollY < 900; }, { passive: true });
+  toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  let knownTop = null;
+  async function checkNew() {
+    try {
+      const r = await fetch("news.json", { cache: "no-cache" });
+      if (!r.ok) return;
+      const d = await r.json();
+      const top = (d.items && d.items[0] && (d.items[0].url || d.items[0].title)) || null;
+      if (knownTop && top && top !== knownTop) newNews.hidden = false;
+      if (top) knownTop = top;
+    } catch (e) {}
+  }
+  newNews.addEventListener("click", () => { newNews.hidden = true; loadNews(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+  setTimeout(checkNew, 8000);
+  setInterval(checkNew, 5 * 60 * 1000);
+})();
+
+// 🏙️ المدن فوق: الضغط يفتح معلومات المدينة ومعالمها وشعبها
+(function () {
+  const CITIES = {
+    "djenné": ["🕌 جينيه", "<img src=\"assets/cities/djenne.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin-bottom:10px\"><p><b>الموقع:</b> وسط مالي على دلتا نهر النيجر الداخلية.</p><p><b>المعالم:</b> جامع جينيه الكبير، أكبر بناء طيني في العالم، وسوقها الأسبوعي الشهير.</p><p><b>الشعب والتاريخ:</b> مدينة علم وتجارة قديمة، ازدهرت في عهد إمبراطوريتي مالي وسونغاي، وأهلها من السونغاي والبامبارا والفولاني وغيرهم.</p><p><b>العرقيات الموجودة:</b> السونغاي والبامبارا والفولاني والبوزو.</p><img src=\"assets/cities/boubou.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin:6px 0\"><p><b>لباسهم:</b> الجلابية الواسعة الملونة للرجال والفساتين الزاهية وأغطية الرأس للنساء.</p><p><b>معروفون بـ:</b> العلم والتجارة وسوق الاثنين الشهير وبناء الطين.</p>"],
+    "timbuktu": ["📚 تمبكتو", "<img src=\"assets/cities/timbuktu.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin-bottom:10px\"><p><b>الموقع:</b> شمال مالي على حافة الصحراء قرب نهر النيجر.</p><p><b>المعالم:</b> جامعاتها ومخطوطاتها القديمة ومساجدها الطينية، وجامع سانكوري الشهير.</p><p><b>الشعب والتاريخ:</b> مدينة العلم والذهب، كانت مركزاً عالمياً للعلم الشرعي والتجارة، وأهلها من السونغاي والطوارق والعرب وغيرهم.</p><p><b>العرقيات الموجودة:</b> السونغاي والطوارق والعرب والفولاني.</p><img src=\"assets/cities/tuareg.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin:6px 0\"><p><b>لباسهم:</b> العباءة الزرقاء واللثام عند الطوارق، والجلابيات الواسعة عند السونغاي.</p><p><b>معروفون بـ:</b> المخطوطات والعلم والذهب وقوافل الصحراء.</p>"],
+    "bamako": ["🏙️ باماكو", "<img src=\"assets/cities/bamako.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin-bottom:10px\"><p><b>الموقع:</b> عاصمة مالي وأكبر مدنها، على ضفاف نهر النيجر جنوب غرب البلاد.</p><p><b>المعالم:</b> قصر كولوبا، والمتحف الوطني، والجسور على نهر النيجر، وأسواقها الكبيرة.</p><p><b>الشعب:</b> تجمع أهل مالي من كل المناطق والعرقيات، وفيها الحكومة والوزارات والجامعات.</p><p><b>العرقيات الموجودة:</b> البامبارا والمالينكي والفولاني والسونينكي وكل عرقيات مالي.</p><img src=\"assets/cities/boubou.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin:6px 0\"><p><b>لباسهم:</b> البوبو الواسع الملون للرجال والفساتين الأفريقية الزاهية للنساء.</p><p><b>معروفون بـ:</b> الموسيقى والأسواق والحياة على نهر النيجر.</p>"],
+    "niger": ["🌊 نهر النيجر", "<img src=\"assets/cities/niger.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin-bottom:10px\"><p><b>المسار:</b> يعبر مالي من الجنوب الغربي إلى الشمال الشرقي ماراً بباماكو وسيغو وموبتي وتمبكتو وغاو.</p><p><b>أهميته:</b> شريان الزراعة والنقل وصيد الأسماك، وعلى ضفافه قامت حضارات مالي وإمبراطورياتها.</p><p><b>أهله:</b> يعيش على ضفافه البامبارا والسونغاي والبوزو صيادو السمك وغيرهم.</p><p><b>العرقيات الموجودة:</b> البامبارا والسونغاي والبوزو والفولاني.</p><img src=\"assets/cities/boubou.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin:6px 0\"><p><b>لباسهم:</b> ملابس خفيفة ملونة تناسب العمل على الماء، وقبعات القش عند الصيادين.</p><p><b>معروفون بـ:</b> الصيد والزراعة والنقل بالقوارب الخشبية.</p>"],
+    "bandiagara": ["⛰️ باندياغارا", "<img src=\"assets/cities/bandiagara.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin-bottom:10px\"><p><b>الموقع:</b> وسط مالي، عند منحدرات باندياغارا الصخرية الشهيرة.</p><p><b>المعالم:</b> بيوت الدوغون المنحوتة في الصخر وقراهم القديمة على المنحدرات.</p><p><b>الشعب والتاريخ:</b> موطن شعب الدوغون، المشهور بثقافته وفنه وأقنعته ورقصاته التقليدية.</p><p><b>العرقيات الموجودة:</b> الدوغون أساساً، ومعهم الفولاني والبامبارا.</p><img src=\"assets/cities/dogon.jpg\" alt=\"\" loading=\"lazy\" style=\"width:100%;border-radius:14px;margin:6px 0\"><p><b>لباسهم:</b> الأقمشة المنسوجة يدوياً والأقنعة الخشبية في الاحتفالات.</p><p><b>معروفون بـ:</b> الفن والأقنعة والرقصات التقليدية وبيوت الصخر.</p>"]
+  };
+  const modal = document.getElementById("city-modal");
+  if (!modal) return;
+  const title = document.getElementById("city-title");
+  const body = document.getElementById("city-body");
+  document.querySelectorAll("[data-city]").forEach((b) => b.addEventListener("click", () => {
+    const c = CITIES[b.dataset.city]; if (!c) return;
+    title.textContent = c[0]; body.innerHTML = c[1]; modal.hidden = false;
+  }));
+  document.getElementById("city-close").addEventListener("click", () => { modal.hidden = true; });
+  modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
 })();

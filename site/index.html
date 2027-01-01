@@ -24,7 +24,7 @@
 <link rel="icon" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 <div class="dhikr" id="dhikr" role="note">🤲 سبحان الله وبحمده، سبحان الله العظيم</div>
@@ -40,7 +40,14 @@
     <button type="button" class="owner-add-btn" id="owner-add-btn" hidden>✍️ أضف صورة مهمة</button>
     <a class="snap-btn" href="https://snapchat.com/t/rTGkRoa3" target="_blank" rel="noopener"><img src="assets/snapchat.jpg" alt="سناب شات" width="46" height="46"></a>
   </div>
-  <div class="landmarks-caption"><span>جينيه</span><span>تمبكتو</span><span>باماكو</span><span>نهر النيجر</span><span>باندياغارا</span></div>
+  <div class="landmarks-caption"><button type="button" data-city="djenné">جينيه</button><button type="button" data-city="timbuktu">تمبكتو</button><button type="button" data-city="bamako">باماكو</button><button type="button" data-city="niger">نهر النيجر</button><button type="button" data-city="bandiagara">باندياغارا</button></div>
+<div id="city-modal" hidden style="position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div style="background:var(--card,#fff);color:inherit;max-width:520px;width:100%;max-height:86vh;overflow:auto;border-radius:20px;padding:20px;border:2px solid var(--gold);box-shadow:0 18px 44px rgba(0,0,0,.45)">
+    <button type="button" id="city-close" aria-label="إغلاق" style="float:left;border:none;background:rgba(127,127,127,.18);border-radius:50%;width:34px;height:34px;font:inherit;font-weight:900;cursor:pointer">✕</button>
+    <h2 id="city-title" style="margin:.2rem 0 .6rem"></h2>
+    <div id="city-body" style="line-height:1.9"></div>
+  </div>
+</div>
   <div class="ticker" id="ticker" aria-label="آخر العناوين"></div>
 </header>
 
@@ -339,6 +346,8 @@
 
   </section>
 </main>
+<button type="button" id="to-top" hidden style="position:fixed;bottom:calc(84px + env(safe-area-inset-bottom));inset-inline-end:14px;z-index:55;background:linear-gradient(135deg,#ffe600,#f5c400);color:#111;border:2px solid #fff3b0;border-radius:999px;padding:9px 15px;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)">⬆️ أحدث الأخبار</button>
+<button type="button" id="new-news" hidden style="position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:65;background:#b00020;color:#fff;border:2px solid #fff;border-radius:999px;padding:9px 18px;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.4)">🔴 خبر جديد، اضغط للعرض</button>
 
 <!-- 📲 دعوة لطيفة لإضافة المنصة إلى الشاشة الرئيسية كتطبيق -->
 <div class="install-card" id="install-card" role="dialog" aria-label="أضف منصة علي_جدو إلى شاشتك الرئيسية" hidden>
@@ -358,7 +367,7 @@
   <p>© <span id="year"></span> علي_جدو | Ali_jeedo — كل أخبار مالي في مكان واحد</p>
 </footer>
 
-<script src="app.js?v=57"></script>
+<script src="app.js?v=64"></script>
 <script data-goatcounter="https://alijeedo.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
