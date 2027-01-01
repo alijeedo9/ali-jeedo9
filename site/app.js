@@ -2000,8 +2000,8 @@ function initNotifications() {
   const body = document.getElementById("city-body");
   document.querySelectorAll("[data-city]").forEach((b) => b.addEventListener("click", () => {
     const c = CITIES[b.dataset.city]; if (!c) return;
-    title.textContent = c[0]; body.innerHTML = c[1]; modal.hidden = false;
+    title.textContent = c[0]; body.innerHTML = c[1]; modal.hidden = false; modal.style.display = "flex";
   }));
-  document.getElementById("city-close").addEventListener("click", () => { modal.hidden = true; });
-  modal.addEventListener("click", (e) => { if (e.target === modal) modal.hidden = true; });
+  document.getElementById("city-close").addEventListener("click", () => { modal.hidden = true; modal.style.display = "none"; });
+  modal.addEventListener("click", (e) => { if (e.target === modal) { modal.hidden = true; modal.style.display = "none"; } });
 })();
